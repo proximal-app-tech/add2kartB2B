@@ -10,14 +10,13 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { finalize } from 'rxjs';
 import { NotificationService } from '../../../core/services/notification.service';
+import { SLUG_PATTERN, toSlug } from '../../../shared/utils/slug.util';
 import { PrimaryCategoryRequest } from '../primary-category.model';
 import { PrimaryCategoryService } from '../primary-category.service';
 
 export interface PrimaryCategoryDialogData {
   id?: number | string;
 }
-
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 @Component({
   selector: 'app-primary-category-dialog',
@@ -63,7 +62,7 @@ export class PrimaryCategoryDialogComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((nameValue) => {
         if (!this.slugManuallyEdited()) {
-          this.form.controls.slug.setValue(this.toSlug(nameValue), { emitEvent: false });
+          this.form.controls.slug.setValue(toSlug(nameValue), { emitEvent: false });
         }
       });
   }
@@ -156,15 +155,5 @@ export class PrimaryCategoryDialogComponent implements OnInit {
           this.notification.showError(message);
         },
       });
-  }
-
-  private toSlug(value: string): string {
-    return value
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9\s-]/g, '')
-      .replace(/\s+/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '');
   }
 }
