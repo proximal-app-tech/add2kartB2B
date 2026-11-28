@@ -1,0 +1,111 @@
+<div class="dialog-shell">
+  <div class="dialog-header">
+    <h2 mat-dialog-title class="dialog-title">
+      {{ isEditMode() ? 'Edit Primary Category' : 'Add Primary Category' }}
+    </h2>
+    <button
+      mat-icon-button
+      type="button"
+      aria-label="Close dialog"
+      [disabled]="isSaving()"
+      (click)="onCancel()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <mat-dialog-content class="dialog-content">
+    @if (isFetching()) {
+      <div class="fetching-state" role="status" aria-live="polite">
+        <mat-spinner diameter="32" aria-label="Loading category details" />
+        <span>Loading category details...</span>
+      </div>
+    } @else {
+      <form
+        id="primary-category-form"
+        class="category-form"
+        [formGroup]="form"
+        (ngSubmit)="onSubmit()"
+        novalidate
+      >
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Category Name</mat-label>
+          <input
+            matInput
+            type="text"
+            formControlName="name"
+            placeholder="e.g., Furnitures"
+            required
+          />
+          @if (form.controls.name.hasError('required')) {
+            <mat-error>Category name is required.</mat-error>
+          } @else if (form.controls.name.hasError('maxlength')) {
+            <mat-error>Category name must be 120 characters or fewer.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>URL Slug</mat-label>
+          <input
+            matInput
+            type="text"
+            formControlName="slug"
+            placeholder="e.g., furnitures"
+            (input)="onSlugManualInput()"
+            required
+          />
+          <mat-hint>Lowercase letters, numbers, and hyphens only</mat-hint>
+          @if (form.controls.slug.hasError('required')) {
+            <mat-error>Slug is required.</mat-error>
+          } @else if (form.controls.slug.hasError('pattern')) {
+            <mat-error>Use lowercase letters, numbers, and single hyphens only.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Description</mat-label>
+          <textarea
+            matInput
+            rows="3"
+            formControlName="description"
+            placeholder="Brief overview of products under this primary category"
+          ></textarea>
+          @if (form.controls.description.hasError('maxlength')) {
+            <mat-error>Description must be 500 characters or fewer.</mat-error>
+          }
+        </mat-form-field>
+
+        <div class="toggle-row">
+          <div class="toggle-copy">
+            <span class="toggle-label">Active Status</span>
+            <span class="toggle-hint">Inactive categories are hidden from storefront catalogs</span>
+          </div>
+          <mat-slide-toggle formControlName="isActive" color="primary" aria-label="Active status" />
+        </div>
+      </form>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end" class="dialog-actions">
+    <button mat-stroked-button type="button" [disabled]="isSaving()" (click)="onCancel()">
+      Cancel
+    </button>
+    <button
+      mat-flat-button
+      color="primary"
+      type="submit"
+      form="primary-category-form"
+      class="save-btn"
+      [disabled]="isSaving() || isFetching()"
+    >
+      @if (isSaving()) {
+        <span class="btn-loading">
+          <mat-spinner diameter="18" aria-label="Saving primary category" />
+          <span>Saving...</span>
+        </span>
+      } @else {
+        <span>{{ isEditMode() ? 'Update' : 'Create' }}</span>
+      }
+    </button>
+  </mat-dialog-actions>
+</div>

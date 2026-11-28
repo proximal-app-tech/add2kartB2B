@@ -1,0 +1,31 @@
+<div class="confirm-dialog">
+  <div class="confirm-header">
+    <span
+      class="confirm-icon-badge"
+      [class.confirm-icon-destructive]="data.isDestructive ?? true"
+      aria-hidden="true"
+    >
+      <mat-icon>{{ (data.isDestructive ?? true) ? 'delete_outline' : 'help_outline' }}</mat-icon>
+    </span>
+    <h2 mat-dialog-title class="confirm-title">{{ data.title }}</h2>
+  </div>
+
+  <mat-dialog-content class="confirm-content">
+    <p class="confirm-message">{{ data.message }}</p>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end" class="confirm-actions">
+    <button mat-stroked-button type="button" (click)="onCancel()">
+      {{ data.cancelLabel ?? 'Cancel' }}
+    </button>
+    <button
+      mat-flat-button
+      type="button"
+      [color]="(data.isDestructive ?? true) ? 'warn' : 'primary'"
+      class="confirm-submit-btn"
+      (click)="onConfirm()"
+    >
+      {{ data.confirmLabel ?? 'Confirm' }}
+    </button>
+  </mat-dialog-actions>
+</div>
