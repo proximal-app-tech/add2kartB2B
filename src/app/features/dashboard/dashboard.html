@@ -1,0 +1,59 @@
+<div class="admin-shell">
+  <header>
+    <mat-toolbar class="admin-toolbar">
+      <div class="toolbar-brand">
+        <mat-icon aria-hidden="true">dashboard</mat-icon>
+        <span class="brand-title">Add2Kart B2B Admin</span>
+      </div>
+
+      <span class="toolbar-spacer"></span>
+
+      @if (userEmail(); as email) {
+        <span class="user-identity" aria-label="Signed in user">{{ email }}</span>
+      }
+
+      <button mat-stroked-button type="button" (click)="onLogout()">
+        <mat-icon aria-hidden="true">logout</mat-icon>
+        <span>Logout</span>
+      </button>
+    </mat-toolbar>
+  </header>
+
+  <main class="dashboard-content">
+    <section class="dashboard-container" aria-labelledby="dashboard-heading">
+      <mat-card class="welcome-card" appearance="outlined">
+        <mat-card-header>
+          <mat-icon mat-card-avatar class="status-avatar" aria-hidden="true">verified_user</mat-icon>
+          <mat-card-title>
+            <h1 id="dashboard-heading" class="dashboard-heading">Admin Dashboard</h1>
+          </mat-card-title>
+          <mat-card-subtitle>Authenticated workspace shell</mat-card-subtitle>
+        </mat-card-header>
+
+        <mat-card-content class="card-body">
+          <p class="welcome-copy">
+            Your JWT session is active and protected by <code>authGuard</code> and
+            <code>jwtInterceptor</code>.
+          </p>
+
+          <dl class="session-details">
+            <div class="detail-row">
+              <dt>Account</dt>
+              <dd>{{ userEmail() ?? 'Authenticated Admin' }}</dd>
+            </div>
+            <div class="detail-row">
+              <dt>Token Expiration</dt>
+              <dd>
+                @if (tokenExpiresAt(); as expiresAt) {
+                  {{ expiresAt | date: 'medium' }}
+                } @else {
+                  No expiration claim provided
+                }
+              </dd>
+            </div>
+          </dl>
+        </mat-card-content>
+      </mat-card>
+    </section>
+  </main>
+</div>

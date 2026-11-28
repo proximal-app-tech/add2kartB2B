@@ -1,0 +1,82 @@
+<main class="login-page">
+  <mat-card class="login-card" appearance="outlined">
+    <mat-card-header class="login-header">
+      <div class="brand-badge" aria-hidden="true">
+        <mat-icon>admin_panel_settings</mat-icon>
+      </div>
+      <div class="header-text">
+        <h1 class="login-title">Admin Portal</h1>
+        <p class="login-subtitle">Sign in to manage Add2Kart B2B</p>
+      </div>
+    </mat-card-header>
+
+    <mat-card-content>
+      <form
+        class="login-form"
+        [formGroup]="loginForm"
+        (ngSubmit)="onSubmit()"
+        novalidate
+      >
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Email address</mat-label>
+          <input
+            matInput
+            type="email"
+            formControlName="userName"
+            placeholder="admin@example.com"
+            autocomplete="email"
+            required
+          />
+          <mat-icon matPrefix aria-hidden="true">mail</mat-icon>
+          @if (loginForm.controls.userName.hasError('required')) {
+            <mat-error>Email address is required.</mat-error>
+          } @else if (loginForm.controls.userName.hasError('email')) {
+            <mat-error>Please enter a valid email address.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Password</mat-label>
+          <input
+            matInput
+            [type]="hidePassword() ? 'password' : 'text'"
+            formControlName="password"
+            autocomplete="current-password"
+            required
+          />
+          <mat-icon matPrefix aria-hidden="true">lock</mat-icon>
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            (click)="togglePasswordVisibility()"
+            [attr.aria-label]="hidePassword() ? 'Show password' : 'Hide password'"
+            [attr.aria-pressed]="!hidePassword()"
+          >
+            <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
+          </button>
+          @if (loginForm.controls.password.hasError('required')) {
+            <mat-error>Password is required.</mat-error>
+          }
+        </mat-form-field>
+
+        <button
+          mat-flat-button
+          color="primary"
+          type="submit"
+          class="submit-button"
+          [disabled]="isLoading()"
+        >
+          @if (isLoading()) {
+            <span class="button-loading">
+              <mat-spinner diameter="20" aria-label="Signing in" />
+              <span>Signing in...</span>
+            </span>
+          } @else {
+            <span>Sign In</span>
+          }
+        </button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</main>

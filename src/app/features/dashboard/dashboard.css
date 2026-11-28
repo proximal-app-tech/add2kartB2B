@@ -1,0 +1,105 @@
+.admin-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: #f4f6f9;
+}
+
+.admin-toolbar {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-bottom: 1px solid #e2e8f0;
+  gap: 12px;
+}
+
+.toolbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.toolbar-spacer {
+  flex: 1 1 auto;
+}
+
+.user-identity {
+  font-size: 0.875rem;
+  color: #475569;
+  margin-right: 4px;
+}
+
+.dashboard-content {
+  flex: 1 1 auto;
+  padding: 32px 24px;
+}
+
+.dashboard-container {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.welcome-card {
+  background-color: #ffffff;
+  border-radius: 14px;
+  border-color: #e2e8f0;
+  padding: 8px;
+}
+
+.status-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #dbeafe;
+  color: #1d4ed8;
+  border-radius: 10px;
+}
+
+.dashboard-heading {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.card-body {
+  padding-top: 16px;
+}
+
+.welcome-copy {
+  margin: 0 0 20px;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.session-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 16px;
+  border-radius: 10px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.detail-row dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #475569;
+  margin-bottom: 4px;
+}
+
+.detail-row dd {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: #0f172a;
+}
