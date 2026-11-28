@@ -1,0 +1,21 @@
+<div class="page-header">
+  <div class="page-header-copy">
+    <h1 class="page-title">{{ title() }}</h1>
+    @if (subtitle()) {
+      <p class="page-subtitle">{{ subtitle() }}</p>
+    }
+  </div>
+
+  @if (actionLabel()) {
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      class="page-action-btn"
+      (click)="actionClick.emit()"
+    >
+      <mat-icon aria-hidden="true">{{ actionIcon() }}</mat-icon>
+      <span>{{ actionLabel() }}</span>
+    </button>
+  }
+</div>

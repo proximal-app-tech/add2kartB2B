@@ -1,59 +1,65 @@
-<div class="admin-shell">
-  <header>
-    <mat-toolbar class="admin-toolbar">
-      <div class="toolbar-brand">
-        <mat-icon aria-hidden="true">dashboard</mat-icon>
-        <span class="brand-title">Add2Kart B2B Admin</span>
+<app-page-header
+  title="Admin Dashboard"
+  subtitle="Select a management module below to configure catalog, tax, pricing, and partner records."
+/>
+
+<section class="session-banner" aria-label="Session status">
+  <mat-card class="session-card" appearance="outlined">
+    <div class="session-summary">
+      <div class="session-item">
+        <mat-icon aria-hidden="true">verified_user</mat-icon>
+        <div>
+          <span class="session-label">Signed-in account</span>
+          <strong class="session-value">{{ userEmail() ?? 'Authenticated Admin' }}</strong>
+        </div>
       </div>
 
-      <span class="toolbar-spacer"></span>
+      <div class="session-item">
+        <mat-icon aria-hidden="true">schedule</mat-icon>
+        <div>
+          <span class="session-label">Session expires</span>
+          <strong class="session-value">
+            @if (tokenExpiresAt(); as expiresAt) {
+              {{ expiresAt | date: 'medium' }}
+            } @else {
+              Active session
+            }
+          </strong>
+        </div>
+      </div>
+    </div>
+  </mat-card>
+</section>
 
-      @if (userEmail(); as email) {
-        <span class="user-identity" aria-label="Signed in user">{{ email }}</span>
-      }
+<section class="modules-section" aria-labelledby="modules-heading">
+  <h2 id="modules-heading" class="section-heading">Management Modules</h2>
 
-      <button mat-stroked-button type="button" (click)="onLogout()">
-        <mat-icon aria-hidden="true">logout</mat-icon>
-        <span>Logout</span>
-      </button>
-    </mat-toolbar>
-  </header>
+  <div class="modules-grid">
+    @for (module of modules; track module.id) {
+      <a class="module-card-link" [routerLink]="module.route">
+        <mat-card class="module-card" appearance="outlined">
+          <div class="module-card-top">
+            <span
+              class="module-icon-badge"
+              [style.background-color]="module.badgeBg"
+              [style.color]="module.badgeColor"
+              aria-hidden="true"
+            >
+              <mat-icon>{{ module.icon }}</mat-icon>
+            </span>
 
-  <main class="dashboard-content">
-    <section class="dashboard-container" aria-labelledby="dashboard-heading">
-      <mat-card class="welcome-card" appearance="outlined">
-        <mat-card-header>
-          <mat-icon mat-card-avatar class="status-avatar" aria-hidden="true">verified_user</mat-icon>
-          <mat-card-title>
-            <h1 id="dashboard-heading" class="dashboard-heading">Admin Dashboard</h1>
-          </mat-card-title>
-          <mat-card-subtitle>Authenticated workspace shell</mat-card-subtitle>
-        </mat-card-header>
+            <span class="module-group-tag">{{ module.group }}</span>
+          </div>
 
-        <mat-card-content class="card-body">
-          <p class="welcome-copy">
-            Your JWT session is active and protected by <code>authGuard</code> and
-            <code>jwtInterceptor</code>.
-          </p>
+          <h3 class="module-title">{{ module.title }}</h3>
+          <p class="module-description">{{ module.description }}</p>
 
-          <dl class="session-details">
-            <div class="detail-row">
-              <dt>Account</dt>
-              <dd>{{ userEmail() ?? 'Authenticated Admin' }}</dd>
-            </div>
-            <div class="detail-row">
-              <dt>Token Expiration</dt>
-              <dd>
-                @if (tokenExpiresAt(); as expiresAt) {
-                  {{ expiresAt | date: 'medium' }}
-                } @else {
-                  No expiration claim provided
-                }
-              </dd>
-            </div>
-          </dl>
-        </mat-card-content>
-      </mat-card>
-    </section>
-  </main>
-</div>
+          <span class="module-cta">
+            <span>Open module</span>
+            <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+          </span>
+        </mat-card>
+      </a>
+    }
+  </div>
+</section>

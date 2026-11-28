@@ -1,0 +1,145 @@
+.shell-root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.admin-toolbar {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-bottom: 1px solid #e2e8f0;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.toolbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.brand-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+}
+
+.brand-logo mat-icon {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.brand-title {
+  font-size: 1.08rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.toolbar-spacer {
+  flex: 1 1 auto;
+}
+
+.user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background-color: #f1f5f9;
+  color: #334155;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.user-pill mat-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: #475569;
+}
+
+.logout-btn {
+  border-radius: 10px;
+}
+
+.sidenav-container {
+  flex: 1 1 auto;
+}
+
+.admin-sidenav {
+  width: 264px;
+  background-color: #ffffff;
+  border-right: 1px solid #e2e8f0;
+}
+
+.sidenav-scroll {
+  padding: 12px 10px 24px;
+}
+
+.nav-divider {
+  margin: 10px 8px;
+}
+
+.nav-group-label {
+  padding: 8px 14px 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748b;
+}
+
+.admin-sidenav a[mat-list-item] {
+  border-radius: 10px;
+  margin-bottom: 2px;
+  color: #334155;
+}
+
+.admin-sidenav a[mat-list-item].active-nav-item {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.admin-sidenav a[mat-list-item].active-nav-item mat-icon {
+  color: #1d4ed8;
+}
+
+.workspace-surface {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+}
+
+.workspace-content {
+  padding: 28px 24px 40px;
+  min-height: calc(100dvh - 64px);
+  box-sizing: border-box;
+}
+
+.workspace-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+@media (max-width: 639.98px) {
+  .user-pill {
+    display: none;
+  }
+
+  .workspace-content {
+    padding: 20px 16px 32px;
+  }
+}
