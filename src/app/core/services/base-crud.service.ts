@@ -5,7 +5,7 @@ import { ApiService } from './api.service';
 
 export type RawApiResult<T> = ApiResponse<T> | T;
 
-export abstract class BaseCrudService<T, TRequest = Partial<T>> {
+export abstract class BaseEntityService<T, TRequest = Partial<T>> {
   protected readonly api = inject(ApiService);
   protected abstract readonly endpoint: string;
 
@@ -31,12 +31,6 @@ export abstract class BaseCrudService<T, TRequest = Partial<T>> {
     return this.api
       .put<RawApiResult<T | null>, TRequest>(`${this.endpoint}/${id}`, payload)
       .pipe(map((res) => this.normalizeMutationResponse(res, 'Successfully updated')));
-  }
-
-  delete(id: number | string): Observable<ApiResponse<unknown>> {
-    return this.api
-      .delete<RawApiResult<unknown>>(`${this.endpoint}/${id}`)
-      .pipe(map((res) => this.normalizeMutationResponse(res, 'Successfully deleted')));
   }
 
   protected extractPayload<TData>(result: RawApiResult<TData>): TData {
@@ -79,5 +73,16 @@ export abstract class BaseCrudService<T, TRequest = Partial<T>> {
     if (typeof statusCode === 'number' && (statusCode < 200 || statusCode >= 300)) {
       throw new Error(message || `Request failed with status code ${statusCode}.`);
     }
+  }
+}
+
+export abstract class BaseCrudService<T, TRequest = Partial<T>> extends BaseEntityService<
+  T,
+  TRequest
+> {
+  delete(id: number | string): Observable<ApiResponse<unknown>> {
+    return this.api
+      .delete<RawApiResult<unknown>>(`${this.endpoint}/${id}`)
+      .pipe(map((res) => this.normalizeMutationResponse(res, 'Successfully deleted')));
   }
 }

@@ -131,7 +131,9 @@ export class ProductDialogComponent implements OnInit {
 
           this.suppliers.set(
             suppliers.filter(
-              (s) => s.isActive || (resolved && String(s.id) === String(resolved.supplierID)),
+              (s) =>
+                s.isActive !== false ||
+                (resolved && String(s.id) === String(resolved.supplierID)),
             ),
           );
           this.productCategories.set(

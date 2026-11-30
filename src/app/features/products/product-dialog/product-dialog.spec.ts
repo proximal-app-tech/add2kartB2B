@@ -16,7 +16,7 @@ describe('ProductDialogComponent', () => {
     const dialogRefMock = { close: vi.fn() };
     const supplierServiceMock = {
       getAll: vi.fn().mockReturnValue(
-        of([{ id: 1, code: 'SUP-1', companyName: 'Apex Wholesale', contactEmail: '', gstNumber: '', isActive: true }]),
+        of([{ id: 1, supplierLegalName: 'Apex Wholesale LLP', tradingName: 'Apex Wholesale' }]),
       ),
     };
     const categoryServiceMock = {
@@ -133,7 +133,7 @@ describe('ProductDialogComponent', () => {
     const dialogRefMock = { close: vi.fn() };
     const supplierServiceMock = {
       getAll: vi.fn().mockReturnValue(
-        of([{ id: 1, code: 'SUP-1', companyName: 'Apex Wholesale', contactEmail: '', gstNumber: '', isActive: true }]),
+        of([{ id: 1, supplierLegalName: 'Apex Wholesale LLP', tradingName: 'Apex Wholesale' }]),
       ),
     };
     const categoryServiceMock = {

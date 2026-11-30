@@ -246,7 +246,11 @@ export class ProductComponent implements OnInit {
       return nestedName.trim();
     }
     const matched = this.supplierMap().get(String(row.supplierID));
-    return matched?.companyName || matched?.code || (row.supplierID ? `Supplier #${row.supplierID}` : '—');
+    return (
+      matched?.tradingName ||
+      matched?.supplierLegalName ||
+      (row.supplierID ? `Supplier #${row.supplierID}` : '—')
+    );
   }
 
   protected resolveAutoDiscountName(row: Product): string | null {

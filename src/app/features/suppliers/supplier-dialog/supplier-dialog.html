@@ -1,0 +1,436 @@
+<div class="dialog-shell">
+  <div class="dialog-header">
+    <h2 mat-dialog-title class="dialog-title">
+      {{ isEditMode() ? 'Edit Supplier' : 'Add Supplier' }}
+    </h2>
+    <button
+      mat-icon-button
+      type="button"
+      aria-label="Close dialog"
+      [disabled]="isSaving()"
+      (click)="onCancel()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <mat-dialog-content class="dialog-content">
+    @if (isFetching()) {
+      <div class="fetching-state" role="status" aria-live="polite">
+        <mat-spinner diameter="36" aria-label="Loading supplier details" />
+        <span>Loading supplier details...</span>
+      </div>
+    } @else {
+      <form
+        id="supplier-form"
+        class="supplier-form"
+        [formGroup]="form"
+        (ngSubmit)="onSubmit()"
+        novalidate
+      >
+        <mat-tab-group
+          [selectedIndex]="selectedTabIndex()"
+          (selectedIndexChange)="selectedTabIndex.set($event)"
+          dynamicHeight
+        >
+          <mat-tab label="Identity & Addresses">
+            <div class="tab-panel">
+              <div class="two-col-row">
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Supplier Legal Name</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="supplierLegalName"
+                    placeholder="e.g., Sannila Infotainments"
+                    required
+                  />
+                  @if (form.controls.supplierLegalName.hasError('required')) {
+                    <mat-error>Supplier legal name is required.</mat-error>
+                  }
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Trading Name</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="tradingName"
+                    placeholder="e.g., Sannila Info"
+                    required
+                  />
+                  @if (form.controls.tradingName.hasError('required')) {
+                    <mat-error>Trading name is required.</mat-error>
+                  }
+                </mat-form-field>
+              </div>
+
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Corporate Address</mat-label>
+                <textarea
+                  matInput
+                  rows="2"
+                  formControlName="corporateAddress"
+                  placeholder="Street, building, area"
+                  required
+                ></textarea>
+                @if (form.controls.corporateAddress.hasError('required')) {
+                  <mat-error>Corporate address is required.</mat-error>
+                }
+              </mat-form-field>
+
+              <div class="two-col-row">
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Corporate City</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="corporateCity"
+                    placeholder="e.g., Coimbatore"
+                    required
+                  />
+                  @if (form.controls.corporateCity.hasError('required')) {
+                    <mat-error>Corporate city is required.</mat-error>
+                  }
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Corporate State</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="corporateState"
+                    placeholder="e.g., Tamil Nadu"
+                    required
+                  />
+                  @if (form.controls.corporateState.hasError('required')) {
+                    <mat-error>Corporate state is required.</mat-error>
+                  }
+                </mat-form-field>
+              </div>
+
+              <div class="two-col-row">
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Corporate ZIP / Postal Code</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="corporateZipCode"
+                    placeholder="e.g., 641019"
+                    required
+                  />
+                  @if (form.controls.corporateZipCode.hasError('required')) {
+                    <mat-error>Postal code is required.</mat-error>
+                  }
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Corporate Country</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="corporateCountry"
+                    placeholder="e.g., India"
+                    required
+                  />
+                  @if (form.controls.corporateCountry.hasError('required')) {
+                    <mat-error>Corporate country is required.</mat-error>
+                  }
+                </mat-form-field>
+              </div>
+
+              <div class="warehouse-header">
+                <mat-checkbox
+                  [checked]="sameAsCorporateAddress()"
+                  (change)="onSameAddressToggle($event.checked)"
+                >
+                  Same as Corporate Address
+                </mat-checkbox>
+              </div>
+
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Warehouse Address</mat-label>
+                <textarea
+                  matInput
+                  rows="2"
+                  formControlName="warehouseAddress"
+                  placeholder="Dispatch warehouse street, building, area"
+                  (input)="onWarehouseAddressInput()"
+                  required
+                ></textarea>
+                @if (form.controls.warehouseAddress.hasError('required')) {
+                  <mat-error>Warehouse address is required.</mat-error>
+                }
+              </mat-form-field>
+            </div>
+          </mat-tab>
+
+          <mat-tab label="Contacts & Compliance">
+            <div class="tab-panel">
+              <div class="two-col-row">
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Account Manager</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="accountManager"
+                    placeholder="e.g., Sanjai"
+                    required
+                  />
+                  @if (form.controls.accountManager.hasError('required')) {
+                    <mat-error>Account manager is required.</mat-error>
+                  }
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Escalation Contact</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="escalationContact"
+                    placeholder="e.g., 9171077788"
+                    required
+                  />
+                  @if (form.controls.escalationContact.hasError('required')) {
+                    <mat-error>Escalation contact is required.</mat-error>
+                  }
+                </mat-form-field>
+              </div>
+
+              <div class="two-col-row">
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Accounts Payable Contact</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="accountingPayableContact"
+                    placeholder="e.g., 9171077788"
+                    required
+                  />
+                  @if (form.controls.accountingPayableContact.hasError('required')) {
+                    <mat-error>Accounts payable contact is required.</mat-error>
+                  }
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Country of Origin</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="countryOfOrigin"
+                    placeholder="e.g., India"
+                    required
+                  />
+                  @if (form.controls.countryOfOrigin.hasError('required')) {
+                    <mat-error>Country of origin is required.</mat-error>
+                  }
+                </mat-form-field>
+              </div>
+
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Tax Identification Number (GSTIN / TIN)</mat-label>
+                <input
+                  matInput
+                  type="text"
+                  formControlName="taxIdentificationNumber"
+                  placeholder="e.g., CVJ234WD"
+                  required
+                />
+                @if (form.controls.taxIdentificationNumber.hasError('required')) {
+                  <mat-error>Tax identification number is required.</mat-error>
+                }
+              </mat-form-field>
+
+              <div class="toggle-row">
+                <div class="toggle-copy">
+                  <span class="toggle-label">FSSAI Certification</span>
+                  <span class="toggle-hint">
+                    Enable when the supplier holds a food safety license
+                  </span>
+                </div>
+                <mat-slide-toggle
+                  formControlName="isFSSAICertification"
+                  color="primary"
+                  aria-label="FSSAI certification"
+                />
+              </div>
+
+              @if (form.controls.isFSSAICertification.value) {
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>FSSAI Certification Number</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="fssaiCertificationNumber"
+                    placeholder="e.g., ABCD12345567"
+                    required
+                  />
+                  @if (form.controls.fssaiCertificationNumber.hasError('required')) {
+                    <mat-error>FSSAI certification number is required.</mat-error>
+                  }
+                </mat-form-field>
+              }
+            </div>
+          </mat-tab>
+
+          <mat-tab label="Banking Details">
+            <div class="tab-panel">
+              <div class="two-col-row">
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Bank Account Name</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="bankAccountName"
+                    placeholder="e.g., Proximal Solutions LLP"
+                    required
+                  />
+                  @if (form.controls.bankAccountName.hasError('required')) {
+                    <mat-error>Bank account name is required.</mat-error>
+                  }
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Bank Account Number</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="bankAccountNumber"
+                    placeholder="e.g., 123456789"
+                    required
+                  />
+                  @if (form.controls.bankAccountNumber.hasError('required')) {
+                    <mat-error>Bank account number is required.</mat-error>
+                  }
+                </mat-form-field>
+              </div>
+
+              <div class="two-col-row">
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Bank Name</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="bankName"
+                    placeholder="e.g., Axis Bank Ltd"
+                    required
+                  />
+                  @if (form.controls.bankName.hasError('required')) {
+                    <mat-error>Bank name is required.</mat-error>
+                  }
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>IFSC Code</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="ifscCode"
+                    placeholder="e.g., AXIS1234"
+                    required
+                  />
+                  @if (form.controls.ifscCode.hasError('required')) {
+                    <mat-error>IFSC code is required.</mat-error>
+                  }
+                </mat-form-field>
+              </div>
+
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>SWIFT Code (Optional)</mat-label>
+                <input
+                  matInput
+                  type="text"
+                  formControlName="swiftCode"
+                  placeholder="e.g., AXIS1234"
+                />
+              </mat-form-field>
+            </div>
+          </mat-tab>
+
+          <mat-tab label="Linked Products">
+            <div class="tab-panel">
+              <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+                <mat-label>Filter available products</mat-label>
+                <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+                <input
+                  matInput
+                  type="search"
+                  [value]="productSearchText()"
+                  placeholder="Filter by product name, SKU, or brand..."
+                  (input)="onProductSearchInput($event)"
+                  aria-label="Filter available products"
+                />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Assigned Products</mat-label>
+                <mat-select formControlName="productIds" multiple>
+                  @for (product of products(); track product.id ?? $index) {
+                    <mat-option
+                      [value]="toNumericId(product.id)"
+                      [class.hidden-option]="!matchesProductFilter(product)"
+                    >
+                      {{ product.productName }} ({{ product.sku }})
+                    </mat-option>
+                  }
+                </mat-select>
+                @if (products().length === 0) {
+                  <mat-hint>No products available to assign</mat-hint>
+                }
+              </mat-form-field>
+
+              <div class="selected-products-box">
+                <div class="selected-header">
+                  <span class="selected-title">Selected Products</span>
+                  <span class="selected-count">{{ selectedProducts().length }}</span>
+                </div>
+
+                @if (selectedProducts().length === 0) {
+                  <p class="selected-empty">No products assigned to this supplier yet.</p>
+                } @else {
+                  <mat-chip-set aria-label="Selected supplier products">
+                    @for (product of selectedProducts(); track product.id ?? $index) {
+                      <mat-chip-row (removed)="removeProductId(product.id)">
+                        {{ product.productName }} ({{ product.sku }})
+                        <button
+                          matChipRemove
+                          type="button"
+                          [attr.aria-label]="'Remove ' + product.productName"
+                        >
+                          <mat-icon>cancel</mat-icon>
+                        </button>
+                      </mat-chip-row>
+                    }
+                  </mat-chip-set>
+                }
+              </div>
+            </div>
+          </mat-tab>
+        </mat-tab-group>
+      </form>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end" class="dialog-actions">
+    <button mat-stroked-button type="button" [disabled]="isSaving()" (click)="onCancel()">
+      Cancel
+    </button>
+    <button
+      mat-flat-button
+      color="primary"
+      type="submit"
+      form="supplier-form"
+      class="save-btn"
+      [disabled]="isSaving() || isFetching()"
+    >
+      @if (isSaving()) {
+        <span class="btn-loading">
+          <mat-spinner diameter="18" aria-label="Saving supplier" />
+          <span>Saving...</span>
+        </span>
+      } @else {
+        <span>{{ isEditMode() ? 'Update' : 'Create' }}</span>
+      }
+    </button>
+  </mat-dialog-actions>
+</div>

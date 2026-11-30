@@ -97,7 +97,7 @@
                   <mat-select formControlName="supplierID" [compareWith]="compareIds" required>
                     @for (supplier of suppliers(); track supplier.id ?? $index) {
                       <mat-option [value]="supplier.id">
-                        {{ supplier.companyName || supplier.code || ('Supplier #' + supplier.id) }}
+                        {{ supplier.tradingName || supplier.supplierLegalName || ('Supplier #' + supplier.id) }}
                       </mat-option>
                     }
                   </mat-select>

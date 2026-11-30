@@ -1,0 +1,177 @@
+<app-page-header
+  title="Suppliers"
+  subtitle="Manage B2B vendor profiles, compliance registrations, banking details, and linked products."
+  actionLabel="Add Supplier"
+  (actionClick)="openCreateDialog()"
+/>
+
+<mat-card class="workspace-card" appearance="outlined">
+  <div class="table-toolbar">
+    <div class="filter-controls">
+      <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+        <mat-label>Search suppliers</mat-label>
+        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+        <input
+          matInput
+          type="search"
+          [value]="filterText()"
+          placeholder="Search legal name, trading name, city, manager, or TIN..."
+          (input)="onFilterInput($event)"
+          aria-label="Search suppliers"
+        />
+        @if (filterText()) {
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            aria-label="Clear search filter"
+            (click)="clearFilter()"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="fssai-filter-field" subscriptSizing="dynamic">
+        <mat-label>FSSAI Compliance</mat-label>
+        <mat-select
+          [value]="selectedFssaiFilter()"
+          (valueChange)="onFssaiFilterChange($event)"
+          aria-label="Filter by FSSAI certification"
+        >
+          <mat-option value="ALL">All</mat-option>
+          <mat-option value="CERTIFIED">FSSAI Certified</mat-option>
+          <mat-option value="NON_CERTIFIED">Non-FSSAI</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <button
+      mat-stroked-button
+      type="button"
+      class="refresh-btn"
+      [disabled]="isLoading()"
+      matTooltip="Reload from server"
+      (click)="loadData()"
+    >
+      <mat-icon aria-hidden="true">refresh</mat-icon>
+      <span>Refresh</span>
+    </button>
+  </div>
+
+  @if (isLoading() && hasLoadedOnce()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Refreshing suppliers" />
+  }
+
+  @if (isLoading() && !hasLoadedOnce()) {
+    <div class="initial-loading" role="status" aria-live="polite">
+      <mat-spinner diameter="36" aria-label="Loading suppliers" />
+      <span>Loading suppliers...</span>
+    </div>
+  } @else {
+    <div class="table-scroll">
+      <table
+        mat-table
+        [dataSource]="dataSource"
+        matSort
+        class="suppliers-table"
+        aria-label="Suppliers table"
+      >
+        <ng-container matColumnDef="supplier">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Supplier</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="supplier-copy">
+              <span class="trading-name">{{ row.tradingName }}</span>
+              <span class="legal-name">{{ row.supplierLegalName }}</span>
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="location">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Location</th>
+          <td mat-cell *matCellDef="let row">
+            {{ row.corporateCity }}, {{ row.corporateState }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="contact">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Account Manager &amp; Contact</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="contact-copy">
+              <span class="manager-name">{{ row.accountManager }}</span>
+              <span class="escalation-phone">{{ row.escalationContact }}</span>
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="compliance">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Compliance</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="compliance-cell">
+              <code class="tin-badge">{{ row.taxIdentificationNumber || '—' }}</code>
+              @if (row.isFSSAICertification) {
+                <span
+                  class="fssai-chip"
+                  [matTooltip]="'FSSAI: ' + row.fssaiCertificationNumber"
+                >
+                  FSSAI
+                </span>
+              }
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="linkedProducts">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Linked Products</th>
+          <td mat-cell *matCellDef="let row">
+            @if (resolveLinkedProductNames(row); as linkedNames) {
+              <span
+                class="products-badge"
+                [class.products-badge-empty]="linkedNames.length === 0"
+                [matTooltip]="formatProductTooltip(linkedNames)"
+              >
+                {{ formatProductCountLabel(linkedNames) }}
+              </span>
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="actions-header">Actions</th>
+          <td mat-cell *matCellDef="let row" class="actions-cell">
+            <button
+              mat-icon-button
+              type="button"
+              color="primary"
+              matTooltip="Edit supplier"
+              [attr.aria-label]="'Edit ' + (row.tradingName || row.supplierLegalName)"
+              (click)="openEditDialog(row)"
+            >
+              <mat-icon>edit</mat-icon>
+            </button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell empty-cell" [attr.colspan]="displayedColumns.length">
+            @if (filterText() || selectedFssaiFilter() !== 'ALL') {
+              No suppliers match the current filters.
+            } @else {
+              No suppliers found. Click "+ Add Supplier" to create one.
+            }
+          </td>
+        </tr>
+      </table>
+    </div>
+  }
+
+  <mat-paginator
+    [pageSize]="10"
+    [pageSizeOptions]="[5, 10, 25, 50]"
+    showFirstLastButtons
+    aria-label="Select page of suppliers"
+  />
+</mat-card>

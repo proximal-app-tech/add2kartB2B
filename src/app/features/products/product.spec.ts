@@ -28,10 +28,17 @@ describe('ProductComponent', () => {
     const fixture = TestBed.createComponent(ProductComponent);
     fixture.detectChanges();
 
-    httpMock.expectOne(`${environment.apiBaseUrl}/supplier`).flush({
+    httpMock.expectOne(`${environment.apiBaseUrl}/suppliers`).flush({
       statusCode: 200,
       message: 'OK',
-      response: [{ id: 1, code: 'SUP-1', companyName: 'Apex Wholesale', isActive: true }],
+      response: [
+        {
+          id: 1,
+          supplierLegalName: 'Apex Wholesale LLP',
+          tradingName: 'Apex Wholesale',
+          isFSSAICertification: false,
+        },
+      ],
     });
 
     httpMock.expectOne(`${environment.apiBaseUrl}/ProductCategories`).flush({
@@ -138,7 +145,7 @@ describe('ProductComponent', () => {
 
     fixture.detectChanges();
 
-    httpMock.expectOne(`${environment.apiBaseUrl}/supplier`).flush({ statusCode: 200, message: 'OK', response: [] });
+    httpMock.expectOne(`${environment.apiBaseUrl}/suppliers`).flush({ statusCode: 200, message: 'OK', response: [] });
     httpMock.expectOne(`${environment.apiBaseUrl}/ProductCategories`).flush({ statusCode: 200, message: 'OK', response: [] });
     httpMock.expectOne(`${environment.apiBaseUrl}/discount`).flush({ statusCode: 200, message: 'OK', response: [] });
     httpMock.expectOne(`${environment.apiBaseUrl}/product`).flush({
@@ -168,7 +175,7 @@ describe('ProductComponent', () => {
     expect(deleteReq.request.method).toBe('DELETE');
     deleteReq.flush({ statusCode: 200, message: 'Deleted', response: null });
 
-    httpMock.expectOne(`${environment.apiBaseUrl}/supplier`).flush({ statusCode: 200, message: 'OK', response: [] });
+    httpMock.expectOne(`${environment.apiBaseUrl}/suppliers`).flush({ statusCode: 200, message: 'OK', response: [] });
     httpMock.expectOne(`${environment.apiBaseUrl}/ProductCategories`).flush({ statusCode: 200, message: 'OK', response: [] });
     httpMock.expectOne(`${environment.apiBaseUrl}/discount`).flush({ statusCode: 200, message: 'OK', response: [] });
     httpMock.expectOne(`${environment.apiBaseUrl}/product`).flush({ statusCode: 200, message: 'OK', response: [] });
