@@ -1,0 +1,162 @@
+import { Service } from '@angular/core';
+import { Observable, map, throwError } from 'rxjs';
+import { BaseCrudService } from '../../core/services/base-crud.service';
+import { Product, ProductCreateRequest, ProductUpdateRequest } from './product.model';
+
+type ProductPayload = Partial<Product> & {
+  Id?: number | string;
+  productId?: number | string;
+  productID?: number | string;
+  ProductId?: number | string;
+  ProductID?: number | string;
+  supplierId?: number | string;
+  SupplierId?: number | string;
+  SupplierID?: number | string;
+  ProductName?: string;
+  Sku?: string;
+  SKU?: string;
+  GlobalIdentifier?: string;
+  BrandName?: string;
+  ProductCategoryId?: number | string;
+  ShortDescription?: string;
+  LongDescription?: string;
+  KeyFeatures?: string[];
+  Images?: string[];
+  ProductVideos?: string[];
+  VariantValue?: number;
+  UnitOfMeasure?: string;
+  Price?: number;
+  AutoDiscountId?: number | string | null;
+  IsReturnEligible?: boolean;
+  ReturnConditions?: string[];
+  IsExchangeEligible?: boolean;
+  ExchangeConditions?: string[];
+  IsActive?: boolean;
+  IsDeleted?: boolean;
+  CreatedAt?: string;
+  UpdatedAt?: string;
+};
+
+@Service()
+export class ProductService extends BaseCrudService<
+  Product,
+  ProductCreateRequest | ProductUpdateRequest
+> {
+  protected readonly endpoint = '/product';
+
+  override getAll(): Observable<Product[]> {
+    return super.getAll().pipe(map((items) => items.map((item) => this.normalizeProduct(item))));
+  }
+
+  override getById(id: number | string): Observable<Product> {
+    if (id === '' || id === null || id === undefined) {
+      return throwError(() => new Error('Product ID is missing.'));
+    }
+
+    return super.getById(id).pipe(
+      map((raw) => {
+        const record = Array.isArray(raw) ? raw[0] : raw;
+        if (!record || typeof record !== 'object') {
+          throw new Error('Product record not found.');
+        }
+        return this.normalizeProduct(record as ProductPayload);
+      }),
+    );
+  }
+
+  private normalizeProduct(item: ProductPayload): Product {
+    const resolvedId =
+      item.id ??
+      item.productId ??
+      item.productID ??
+      item.ProductId ??
+      item.ProductID ??
+      item.Id ??
+      '';
+
+    const supplierObj = item.supplier ?? null;
+    const categoryObj = item.productCategory ?? null;
+    const discountObj = item.autoDiscount ?? null;
+
+    const resolvedSupplierId =
+      item.supplierID ??
+      item.supplierId ??
+      item.SupplierID ??
+      item.SupplierId ??
+      supplierObj?.id ??
+      supplierObj?.supplierID ??
+      '';
+
+    const resolvedCategoryId =
+      item.productCategoryId ?? item.ProductCategoryId ?? categoryObj?.id ?? '';
+
+    const resolvedDiscountId =
+      item.autoDiscountId ?? item.AutoDiscountId ?? discountObj?.id ?? null;
+
+    return {
+      id: resolvedId,
+      supplierID: resolvedSupplierId,
+      productName: item.productName ?? item.ProductName ?? '',
+      sku: item.sku ?? item.Sku ?? item.SKU ?? '',
+      globalIdentifier: item.globalIdentifier ?? item.GlobalIdentifier ?? '',
+      brandName: item.brandName ?? item.BrandName ?? '',
+      productCategoryId: resolvedCategoryId,
+      shortDescription: item.shortDescription ?? item.ShortDescription ?? '',
+      longDescription: item.longDescription ?? item.LongDescription ?? '',
+      keyFeatures: this.normalizeStringList(item.keyFeatures ?? item.KeyFeatures),
+      images: this.normalizeStringList(item.images ?? item.Images),
+      productVideos: this.normalizeStringList(item.productVideos ?? item.ProductVideos),
+      variantValue: Number(item.variantValue ?? item.VariantValue ?? 0),
+      unitOfMeasure: item.unitOfMeasure ?? item.UnitOfMeasure ?? '',
+      price: Number(item.price ?? item.Price ?? 0),
+      autoDiscountId:
+        resolvedDiscountId === '' || resolvedDiscountId === undefined ? null : resolvedDiscountId,
+      isReturnEligible: Boolean(item.isReturnEligible ?? item.IsReturnEligible ?? false),
+      returnConditions: this.normalizeStringList(item.returnConditions ?? item.ReturnConditions),
+      isExchangeEligible: Boolean(item.isExchangeEligible ?? item.IsExchangeEligible ?? false),
+      exchangeConditions: this.normalizeStringList(
+        item.exchangeConditions ?? item.ExchangeConditions,
+      ),
+      isActive: this.normalizeBoolean(item.isActive ?? item.IsActive, true),
+      isDeleted: item.isDeleted ?? item.IsDeleted,
+      createdAt: item.createdAt ?? item.CreatedAt,
+      updatedAt: item.updatedAt ?? item.UpdatedAt,
+      supplierName:
+        item.supplierName ??
+        supplierObj?.companyName ??
+        supplierObj?.supplierName ??
+        supplierObj?.name,
+      productCategoryName: item.productCategoryName ?? categoryObj?.name,
+      autoDiscountName: item.autoDiscountName ?? discountObj?.discountName,
+      supplier: supplierObj,
+      productCategory: categoryObj,
+      autoDiscount: discountObj,
+    };
+  }
+
+  private normalizeStringList(values: unknown): string[] {
+    if (!Array.isArray(values)) {
+      return [];
+    }
+    return values.map((v) => String(v ?? '').trim()).filter((v) => v.length > 0);
+  }
+
+  private normalizeBoolean(value: unknown, fallback: boolean): boolean {
+    if (typeof value === 'boolean') {
+      return value;
+    }
+    if (typeof value === 'number') {
+      return value !== 0;
+    }
+    if (typeof value === 'string') {
+      const normalized = value.trim().toLowerCase();
+      if (normalized === 'false' || normalized === '0') {
+        return false;
+      }
+      if (normalized === 'true' || normalized === '1') {
+        return true;
+      }
+    }
+    return fallback;
+  }
+}

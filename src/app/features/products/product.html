@@ -1,0 +1,226 @@
+<app-page-header
+  title="Products"
+  subtitle="Manage B2B product catalog SKUs, supplier assignments, pricing, media, and return policies."
+  actionLabel="Add Product"
+  (actionClick)="openCreateDialog()"
+/>
+
+<mat-card class="workspace-card" appearance="outlined">
+  <div class="table-toolbar">
+    <div class="filter-controls">
+      <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+        <mat-label>Search products</mat-label>
+        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+        <input
+          matInput
+          type="search"
+          [value]="filterText()"
+          placeholder="Search by product name, SKU, or brand..."
+          (input)="onFilterInput($event)"
+          aria-label="Search products"
+        />
+        @if (filterText()) {
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            aria-label="Clear search filter"
+            (click)="clearFilter()"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="select-filter-field" subscriptSizing="dynamic">
+        <mat-label>Product Category</mat-label>
+        <mat-select
+          [value]="selectedCategoryId()"
+          (valueChange)="onCategoryFilterChange($event)"
+          aria-label="Filter by product category"
+        >
+          <mat-option value="ALL">All Categories</mat-option>
+          @for (category of categories(); track category.id ?? $index) {
+            <mat-option [value]="'' + category.id">{{ category.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="select-filter-field" subscriptSizing="dynamic">
+        <mat-label>Supplier</mat-label>
+        <mat-select
+          [value]="selectedSupplierId()"
+          (valueChange)="onSupplierFilterChange($event)"
+          aria-label="Filter by supplier"
+        >
+          <mat-option value="ALL">All Suppliers</mat-option>
+          @for (supplier of suppliers(); track supplier.id ?? $index) {
+            <mat-option [value]="'' + supplier.id">
+              {{ supplier.companyName || supplier.code }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <button
+      mat-stroked-button
+      type="button"
+      class="refresh-btn"
+      [disabled]="isLoading()"
+      matTooltip="Reload from server"
+      (click)="loadData()"
+    >
+      <mat-icon aria-hidden="true">refresh</mat-icon>
+      <span>Refresh</span>
+    </button>
+  </div>
+
+  @if (isLoading() && hasLoadedOnce()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Refreshing products" />
+  }
+
+  @if (isLoading() && !hasLoadedOnce()) {
+    <div class="initial-loading" role="status" aria-live="polite">
+      <mat-spinner diameter="36" aria-label="Loading products" />
+      <span>Loading products...</span>
+    </div>
+  } @else {
+    <div class="table-scroll">
+      <table
+        mat-table
+        [dataSource]="dataSource"
+        matSort
+        class="products-table"
+        aria-label="Products table"
+      >
+        <ng-container matColumnDef="product">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Product</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="product-cell">
+              <div class="product-thumb" aria-hidden="true">
+                @if (getPrimaryImage(row); as imgUrl) {
+                  <img
+                    class="product-thumb-img"
+                    [src]="imgUrl"
+                    alt=""
+                    (error)="onThumbnailError(row.id)"
+                  />
+                } @else {
+                  <mat-icon class="product-thumb-icon">inventory_2</mat-icon>
+                }
+              </div>
+              <div class="product-copy">
+                <span class="product-name">{{ row.productName }}</span>
+                <span class="product-brand">{{ row.brandName }}</span>
+              </div>
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="sku">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>SKU</th>
+          <td mat-cell *matCellDef="let row">
+            <code class="sku-badge">{{ row.sku }}</code>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="category">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Category</th>
+          <td mat-cell *matCellDef="let row">{{ resolveCategoryName(row) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="supplier">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Supplier</th>
+          <td mat-cell *matCellDef="let row">{{ resolveSupplierName(row) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="priceVariant">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Price &amp; Variant</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="price-variant">
+              <span class="price-text">₹{{ row.price | number: '1.2-2' }}</span>
+              @if (formatVariant(row); as variant) {
+                <span class="variant-text">{{ variant }}</span>
+              }
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="autoDiscount">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Auto Discount</th>
+          <td mat-cell *matCellDef="let row">
+            @if (resolveAutoDiscountName(row); as discountName) {
+              <span class="discount-chip">{{ discountName }}</span>
+            } @else {
+              <span class="muted-dash">—</span>
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="isActive">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+          <td mat-cell *matCellDef="let row">
+            <span
+              class="status-chip"
+              [class.status-chip-active]="row.isActive"
+              [class.status-chip-inactive]="!row.isActive"
+            >
+              {{ row.isActive ? 'Active' : 'Inactive' }}
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="actions-header">Actions</th>
+          <td mat-cell *matCellDef="let row" class="actions-cell">
+            <button
+              mat-icon-button
+              type="button"
+              color="primary"
+              matTooltip="Edit product"
+              [attr.aria-label]="'Edit ' + row.productName"
+              (click)="openEditDialog(row)"
+            >
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              type="button"
+              color="warn"
+              matTooltip="Delete product"
+              [attr.aria-label]="'Delete ' + row.productName"
+              (click)="confirmDelete(row)"
+            >
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell empty-cell" [attr.colspan]="displayedColumns.length">
+            @if (
+              filterText() ||
+              selectedCategoryId() !== 'ALL' ||
+              selectedSupplierId() !== 'ALL'
+            ) {
+              No products match the current filters.
+            } @else {
+              No products found. Click "+ Add Product" to create one.
+            }
+          </td>
+        </tr>
+      </table>
+    </div>
+  }
+
+  <mat-paginator
+    [pageSize]="10"
+    [pageSizeOptions]="[5, 10, 25, 50]"
+    showFirstLastButtons
+    aria-label="Select page of products"
+  />
+</mat-card>

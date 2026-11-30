@@ -1,0 +1,70 @@
+<div class="list-editor" [class.list-editor-disabled]="disabled()">
+  <div class="list-editor-header">
+    <div class="list-editor-copy">
+      <h3 class="list-editor-title">{{ title() }}</h3>
+      @if (subtitle()) {
+        <p class="list-editor-subtitle">{{ subtitle() }}</p>
+      }
+    </div>
+
+    <button
+      mat-stroked-button
+      type="button"
+      class="add-item-btn"
+      [disabled]="disabled()"
+      (click)="addItem()"
+    >
+      <mat-icon aria-hidden="true">add</mat-icon>
+      <span>{{ addLabel() }}</span>
+    </button>
+  </div>
+
+  @if (formArray().controls.length === 0) {
+    <div class="list-empty">No entries added yet. Click "{{ addLabel() }}" to add one.</div>
+  } @else {
+    <div class="list-rows">
+      @for (ctrl of formArray().controls; track $index) {
+        <div class="list-row">
+          @if (showImagePreview()) {
+            <div class="thumb-box" aria-hidden="true">
+              @if (isValidHttpUrl(ctrl.value) && !brokenPreviews().has($index)) {
+                <img
+                  class="thumb-img"
+                  [src]="ctrl.value"
+                  alt=""
+                  (load)="onPreviewLoad($index)"
+                  (error)="onPreviewError($index)"
+                />
+              } @else {
+                <mat-icon class="thumb-placeholder">image</mat-icon>
+              }
+            </div>
+          }
+
+          <mat-form-field appearance="outline" class="row-input" subscriptSizing="dynamic">
+            <mat-label>Item {{ $index + 1 }}</mat-label>
+            <input
+              matInput
+              type="text"
+              [formControl]="ctrl"
+              [placeholder]="placeholder()"
+              [readonly]="disabled()"
+            />
+          </mat-form-field>
+
+          <button
+            mat-icon-button
+            type="button"
+            color="warn"
+            [disabled]="disabled()"
+            matTooltip="Remove entry"
+            [attr.aria-label]="'Remove ' + title() + ' item ' + ($index + 1)"
+            (click)="removeItem($index)"
+          >
+            <mat-icon>delete_outline</mat-icon>
+          </button>
+        </div>
+      }
+    </div>
+  }
+</div>

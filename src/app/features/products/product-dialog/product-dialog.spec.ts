@@ -1,0 +1,214 @@
+import { provideHttpClient } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { FormArray, FormControl } from '@angular/forms';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { of } from 'rxjs';
+import { NotificationService } from '../../../core/services/notification.service';
+import { DiscountType } from '../../discounts/discount.model';
+import { DiscountService } from '../../discounts/discount.service';
+import { ProductCategoryService } from '../../product-categories/product-category.service';
+import { SupplierService } from '../../suppliers/supplier.service';
+import { ProductService } from '../product.service';
+import { ProductDialogComponent } from './product-dialog';
+
+describe('ProductDialogComponent', () => {
+  it('preloads suppliers, categories, discounts and submits create payload with FormArrays', async () => {
+    const dialogRefMock = { close: vi.fn() };
+    const supplierServiceMock = {
+      getAll: vi.fn().mockReturnValue(
+        of([{ id: 1, code: 'SUP-1', companyName: 'Apex Wholesale', contactEmail: '', gstNumber: '', isActive: true }]),
+      ),
+    };
+    const categoryServiceMock = {
+      getAll: vi.fn().mockReturnValue(
+        of([{ id: 3, subcategoryId: 2, name: 'Audio Gear', slug: 'audio-gear', description: '', isActive: true }]),
+      ),
+    };
+    const discountServiceMock = {
+      getAll: vi.fn().mockReturnValue(
+        of([
+          {
+            id: 7,
+            discountName: 'NEW10%',
+            discountType: DiscountType.Percentage,
+            discountValue: 10,
+            startDate: '',
+            endDate: '',
+            autoDiscountProducts: [],
+            isActive: true,
+          },
+        ]),
+      ),
+    };
+    const productServiceMock = {
+      create: vi.fn().mockReturnValue(
+        of({ statusCode: 201, message: 'Successfully created', response: null }),
+      ),
+      update: vi.fn(),
+      getById: vi.fn(),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [ProductDialogComponent],
+      providers: [
+        provideHttpClient(),
+        { provide: MatDialogRef, useValue: dialogRefMock },
+        { provide: MAT_DIALOG_DATA, useValue: {} },
+        { provide: SupplierService, useValue: supplierServiceMock },
+        { provide: ProductCategoryService, useValue: categoryServiceMock },
+        { provide: DiscountService, useValue: discountServiceMock },
+        { provide: ProductService, useValue: productServiceMock },
+      ],
+    }).compileComponents();
+
+    const notification = TestBed.inject(NotificationService);
+    const successSpy = vi.spyOn(notification, 'showSuccess').mockImplementation(() => undefined);
+
+    const fixture = TestBed.createComponent(ProductDialogComponent);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance as unknown as {
+      form: {
+        controls: {
+          productName: { setValue: (v: string) => void };
+          sku: { setValue: (v: string) => void };
+          brandName: { setValue: (v: string) => void };
+          supplierID: { setValue: (v: number) => void };
+          productCategoryId: { setValue: (v: number) => void };
+          price: { setValue: (v: number) => void };
+          variantValue: { setValue: (v: number) => void };
+          unitOfMeasure: { setValue: (v: string) => void };
+          autoDiscountId: { setValue: (v: number | null) => void };
+          keyFeatures: FormArray<FormControl<string>>;
+          images: FormArray<FormControl<string>>;
+          isReturnEligible: { setValue: (v: boolean) => void };
+          returnConditions: FormArray<FormControl<string>>;
+        };
+      };
+      onSubmit: () => void;
+    };
+
+    component.form.controls.productName.setValue('Sony WH-1000XM5');
+    component.form.controls.sku.setValue('SNY-WH1000XM5-BLK');
+    component.form.controls.brandName.setValue('Sony');
+    component.form.controls.supplierID.setValue(1);
+    component.form.controls.productCategoryId.setValue(3);
+    component.form.controls.price.setValue(349.99);
+    component.form.controls.variantValue.setValue(250);
+    component.form.controls.unitOfMeasure.setValue('g');
+    component.form.controls.autoDiscountId.setValue(7);
+    component.form.controls.keyFeatures.push(new FormControl('ANC', { nonNullable: true }));
+    component.form.controls.images.push(
+      new FormControl('https://cdn.example.com/img1.jpg', { nonNullable: true }),
+    );
+    component.form.controls.isReturnEligible.setValue(true);
+    component.form.controls.returnConditions.push(
+      new FormControl('Unopened box', { nonNullable: true }),
+    );
+
+    component.onSubmit();
+
+    expect(productServiceMock.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        supplierID: 1,
+        productName: 'Sony WH-1000XM5',
+        sku: 'SNY-WH1000XM5-BLK',
+        brandName: 'Sony',
+        productCategoryId: 3,
+        price: 349.99,
+        variantValue: 250,
+        unitOfMeasure: 'g',
+        autoDiscountId: 7,
+        keyFeatures: ['ANC'],
+        images: ['https://cdn.example.com/img1.jpg'],
+        isReturnEligible: true,
+        returnConditions: ['Unopened box'],
+      }),
+    );
+    expect(successSpy).toHaveBeenCalledWith('Successfully created');
+    expect(dialogRefMock.close).toHaveBeenCalledWith(true);
+  });
+
+  it('fetches product via getById in Edit mode and preserves metadata on update', async () => {
+    const dialogRefMock = { close: vi.fn() };
+    const supplierServiceMock = {
+      getAll: vi.fn().mockReturnValue(
+        of([{ id: 1, code: 'SUP-1', companyName: 'Apex Wholesale', contactEmail: '', gstNumber: '', isActive: true }]),
+      ),
+    };
+    const categoryServiceMock = {
+      getAll: vi.fn().mockReturnValue(
+        of([{ id: 3, subcategoryId: 2, name: 'Audio Gear', slug: 'audio-gear', description: '', isActive: true }]),
+      ),
+    };
+    const discountServiceMock = {
+      getAll: vi.fn().mockReturnValue(of([])),
+    };
+    const productServiceMock = {
+      create: vi.fn(),
+      update: vi.fn().mockReturnValue(
+        of({ statusCode: 200, message: 'Product updated', response: null }),
+      ),
+      getById: vi.fn().mockReturnValue(
+        of({
+          id: 42,
+          supplierID: 1,
+          productName: 'Sony WH-1000XM5',
+          sku: 'SNY-WH1000XM5-BLK',
+          globalIdentifier: '027242923232',
+          brandName: 'Sony',
+          productCategoryId: 3,
+          shortDescription: 'Short',
+          longDescription: 'Long',
+          keyFeatures: ['F1'],
+          images: [],
+          productVideos: [],
+          variantValue: 250,
+          unitOfMeasure: 'g',
+          price: 349.99,
+          autoDiscountId: null,
+          isReturnEligible: false,
+          returnConditions: [],
+          isExchangeEligible: false,
+          exchangeConditions: [],
+          isActive: false,
+          isDeleted: false,
+          createdAt: '2026-11-01T00:00:00Z',
+          updatedAt: '2026-11-02T00:00:00Z',
+        }),
+      ),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [ProductDialogComponent],
+      providers: [
+        provideHttpClient(),
+        { provide: MatDialogRef, useValue: dialogRefMock },
+        { provide: MAT_DIALOG_DATA, useValue: { id: 42 } },
+        { provide: SupplierService, useValue: supplierServiceMock },
+        { provide: ProductCategoryService, useValue: categoryServiceMock },
+        { provide: DiscountService, useValue: discountServiceMock },
+        { provide: ProductService, useValue: productServiceMock },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(ProductDialogComponent);
+    fixture.detectChanges();
+
+    expect(productServiceMock.getById).toHaveBeenCalledWith(42);
+    const component = fixture.componentInstance as unknown as {
+      onSubmit: () => void;
+    };
+    component.onSubmit();
+
+    expect(productServiceMock.update).toHaveBeenCalledWith(
+      42,
+      expect.objectContaining({
+        isActive: false,
+        isDeleted: false,
+        createdAt: '2026-11-01T00:00:00Z',
+        updatedAt: '2026-11-02T00:00:00Z',
+      }),
+    );
+  });
+});

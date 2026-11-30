@@ -1,0 +1,347 @@
+<div class="dialog-shell">
+  <div class="dialog-header">
+    <h2 mat-dialog-title class="dialog-title">
+      {{ isEditMode() ? 'Edit Product' : 'Add Product' }}
+    </h2>
+    <button
+      mat-icon-button
+      type="button"
+      aria-label="Close dialog"
+      [disabled]="isSaving()"
+      (click)="onCancel()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <mat-dialog-content class="dialog-content">
+    @if (isFetching()) {
+      <div class="fetching-state" role="status" aria-live="polite">
+        <mat-spinner diameter="36" aria-label="Loading product details" />
+        <span>Loading product details...</span>
+      </div>
+    } @else {
+      <form
+        id="product-form"
+        class="product-form"
+        [formGroup]="form"
+        (ngSubmit)="onSubmit()"
+        novalidate
+      >
+        <mat-tab-group
+          [selectedIndex]="selectedTabIndex()"
+          (selectedIndexChange)="selectedTabIndex.set($event)"
+          dynamicHeight
+        >
+          <mat-tab label="General & Classification">
+            <div class="tab-panel">
+              <div class="two-col-row">
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Product Name</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="productName"
+                    placeholder="e.g., Sony WH-1000XM5 Wireless Headphones"
+                    required
+                  />
+                  @if (form.controls.productName.hasError('required')) {
+                    <mat-error>Product name is required.</mat-error>
+                  }
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Brand Name</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="brandName"
+                    placeholder="e.g., Sony"
+                    required
+                  />
+                  @if (form.controls.brandName.hasError('required')) {
+                    <mat-error>Brand name is required.</mat-error>
+                  }
+                </mat-form-field>
+              </div>
+
+              <div class="two-col-row">
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>SKU</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="sku"
+                    placeholder="e.g., SNY-WH1000XM5-BLK"
+                    required
+                  />
+                  @if (form.controls.sku.hasError('required')) {
+                    <mat-error>SKU is required.</mat-error>
+                  }
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Global Identifier (UPC / EAN / ISBN)</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="globalIdentifier"
+                    placeholder="e.g., 027242923232"
+                  />
+                </mat-form-field>
+              </div>
+
+              <div class="two-col-row">
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Supplier</mat-label>
+                  <mat-select formControlName="supplierID" [compareWith]="compareIds" required>
+                    @for (supplier of suppliers(); track supplier.id ?? $index) {
+                      <mat-option [value]="supplier.id">
+                        {{ supplier.companyName || supplier.code || ('Supplier #' + supplier.id) }}
+                      </mat-option>
+                    }
+                  </mat-select>
+                  @if (suppliers().length === 0) {
+                    <mat-hint>No active suppliers available</mat-hint>
+                  }
+                  @if (form.controls.supplierID.hasError('required')) {
+                    <mat-error>Supplier is required.</mat-error>
+                  }
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Product Category</mat-label>
+                  <mat-select
+                    formControlName="productCategoryId"
+                    [compareWith]="compareIds"
+                    required
+                  >
+                    @for (category of productCategories(); track category.id ?? $index) {
+                      <mat-option [value]="category.id">{{ category.name }}</mat-option>
+                    }
+                  </mat-select>
+                  @if (productCategories().length === 0) {
+                    <mat-hint>No active product categories available</mat-hint>
+                  }
+                  @if (form.controls.productCategoryId.hasError('required')) {
+                    <mat-error>Product category is required.</mat-error>
+                  }
+                </mat-form-field>
+              </div>
+
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Short Description</mat-label>
+                <textarea
+                  matInput
+                  rows="2"
+                  formControlName="shortDescription"
+                  placeholder="Concise summary displayed in catalog listings"
+                ></textarea>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Long Description</mat-label>
+                <textarea
+                  matInput
+                  rows="4"
+                  formControlName="longDescription"
+                  placeholder="Detailed product specifications and overview"
+                ></textarea>
+              </mat-form-field>
+
+              @if (isEditMode()) {
+                <div class="toggle-row">
+                  <div class="toggle-copy">
+                    <span class="toggle-label">Active Status</span>
+                    <span class="toggle-hint">
+                      Inactive products are hidden from B2B storefront search
+                    </span>
+                  </div>
+                  <mat-slide-toggle
+                    formControlName="isActive"
+                    color="primary"
+                    aria-label="Active status"
+                  />
+                </div>
+              }
+            </div>
+          </mat-tab>
+
+          <mat-tab label="Pricing, Variant & Auto-Discount">
+            <div class="tab-panel">
+              <div class="two-col-row">
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Price</mat-label>
+                  <span matTextPrefix>₹&nbsp;</span>
+                  <input
+                    matInput
+                    type="number"
+                    formControlName="price"
+                    min="0"
+                    step="0.01"
+                    placeholder="e.g., 349.99"
+                    required
+                  />
+                  @if (form.controls.price.hasError('required')) {
+                    <mat-error>Price is required.</mat-error>
+                  } @else if (form.controls.price.hasError('min')) {
+                    <mat-error>Price must be 0 or greater.</mat-error>
+                  }
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Auto Discount (Optional)</mat-label>
+                  <mat-select formControlName="autoDiscountId" [compareWith]="compareIds">
+                    <mat-option [value]="null">None (No Auto Discount)</mat-option>
+                    @for (discount of discounts(); track discount.id ?? $index) {
+                      <mat-option [value]="discount.id">
+                        {{ formatDiscountLabel(discount) }}
+                      </mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+              </div>
+
+              <div class="two-col-row">
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Variant Value</mat-label>
+                  <input
+                    matInput
+                    type="number"
+                    formControlName="variantValue"
+                    min="0"
+                    step="any"
+                    placeholder="e.g., 250"
+                  />
+                  @if (form.controls.variantValue.hasError('min')) {
+                    <mat-error>Variant value must be 0 or greater.</mat-error>
+                  }
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Unit of Measure</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    formControlName="unitOfMeasure"
+                    [matAutocomplete]="unitAuto"
+                    placeholder="e.g., g, kg, ml, pcs"
+                  />
+                  <mat-autocomplete #unitAuto="matAutocomplete">
+                    @for (unit of unitSuggestions; track unit) {
+                      <mat-option [value]="unit">{{ unit }}</mat-option>
+                    }
+                  </mat-autocomplete>
+                </mat-form-field>
+              </div>
+            </div>
+          </mat-tab>
+
+          <mat-tab label="Media & Key Features">
+            <div class="tab-panel">
+              <app-string-list-editor
+                [formArray]="form.controls.keyFeatures"
+                title="Key Features"
+                subtitle="Bullet highlights shown on the product detail page"
+                placeholder="e.g., 30-hour battery life with quick charging"
+                addLabel="Add Feature"
+              />
+
+              <app-string-list-editor
+                [formArray]="form.controls.images"
+                title="Product Image URLs"
+                subtitle="Add CDN or public image URLs; valid URLs show a thumbnail preview"
+                placeholder="https://cdn.example.com/img1.jpg"
+                addLabel="Add Image URL"
+                [showImagePreview]="true"
+              />
+
+              <app-string-list-editor
+                [formArray]="form.controls.productVideos"
+                title="Product Video URLs"
+                subtitle="Optional demo or unboxing video links"
+                placeholder="https://cdn.example.com/vid1.mp4"
+                addLabel="Add Video URL"
+              />
+            </div>
+          </mat-tab>
+
+          <mat-tab label="Return & Exchange Policies">
+            <div class="tab-panel">
+              <div class="policy-section">
+                <div class="toggle-row">
+                  <div class="toggle-copy">
+                    <span class="toggle-label">Return Eligible</span>
+                    <span class="toggle-hint">Allow buyers to request returns under listed conditions</span>
+                  </div>
+                  <mat-slide-toggle
+                    formControlName="isReturnEligible"
+                    color="primary"
+                    aria-label="Return eligible"
+                  />
+                </div>
+
+                @if (form.controls.isReturnEligible.value) {
+                  <app-string-list-editor
+                    [formArray]="form.controls.returnConditions"
+                    title="Return Conditions"
+                    subtitle="Specify eligibility criteria (e.g., unopened packaging within 7 days)"
+                    placeholder="e.g., Original seal must be intact"
+                    addLabel="Add Return Condition"
+                  />
+                }
+              </div>
+
+              <div class="policy-section">
+                <div class="toggle-row">
+                  <div class="toggle-copy">
+                    <span class="toggle-label">Exchange Eligible</span>
+                    <span class="toggle-hint">Allow buyers to request replacements or exchanges</span>
+                  </div>
+                  <mat-slide-toggle
+                    formControlName="isExchangeEligible"
+                    color="primary"
+                    aria-label="Exchange eligible"
+                  />
+                </div>
+
+                @if (form.controls.isExchangeEligible.value) {
+                  <app-string-list-editor
+                    [formArray]="form.controls.exchangeConditions"
+                    title="Exchange Conditions"
+                    subtitle="Specify replacement terms (e.g., transit damage reported within 48 hours)"
+                    placeholder="e.g., Valid for damaged-in-transit units"
+                    addLabel="Add Exchange Condition"
+                  />
+                }
+              </div>
+            </div>
+          </mat-tab>
+        </mat-tab-group>
+      </form>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end" class="dialog-actions">
+    <button mat-stroked-button type="button" [disabled]="isSaving()" (click)="onCancel()">
+      Cancel
+    </button>
+    <button
+      mat-flat-button
+      color="primary"
+      type="submit"
+      form="product-form"
+      class="save-btn"
+      [disabled]="isSaving() || isFetching()"
+    >
+      @if (isSaving()) {
+        <span class="btn-loading">
+          <mat-spinner diameter="18" aria-label="Saving product" />
+          <span>Saving...</span>
+        </span>
+      } @else {
+        <span>{{ isEditMode() ? 'Update' : 'Create' }}</span>
+      }
+    </button>
+  </mat-dialog-actions>
+</div>

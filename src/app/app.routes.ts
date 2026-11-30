@@ -49,6 +49,12 @@ export const routes: Routes = [
         title: 'Product Categories | Add2Kart B2B Admin',
       },
       {
+        path: 'products',
+        loadComponent: () =>
+          import('./features/products/product').then((m) => m.ProductComponent),
+        title: 'Products | Add2Kart B2B Admin',
+      },
+      {
         path: 'tax-groups',
         loadComponent: () =>
           import('./features/tax-groups/tax-group').then((m) => m.TaxGroupComponent),
