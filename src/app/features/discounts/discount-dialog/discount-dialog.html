@@ -1,0 +1,198 @@
+<div class="dialog-shell">
+  <div class="dialog-header">
+    <h2 mat-dialog-title class="dialog-title">
+      {{ isEditMode() ? 'Edit Discount' : 'Add Discount' }}
+    </h2>
+    <button
+      mat-icon-button
+      type="button"
+      aria-label="Close dialog"
+      [disabled]="isSaving()"
+      (click)="onCancel()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <mat-dialog-content class="dialog-content">
+    @if (isFetching()) {
+      <div class="fetching-state" role="status" aria-live="polite">
+        <mat-spinner diameter="32" aria-label="Loading discount details" />
+        <span>Loading discount details...</span>
+      </div>
+    } @else {
+      <form
+        id="discount-form"
+        class="discount-form"
+        [formGroup]="form"
+        (ngSubmit)="onSubmit()"
+        novalidate
+      >
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Discount Name</mat-label>
+          <input
+            matInput
+            type="text"
+            formControlName="discountName"
+            placeholder="e.g., NEW10% or FESTIVE500"
+            required
+          />
+          @if (form.controls.discountName.hasError('required')) {
+            <mat-error>Discount name is required.</mat-error>
+          } @else if (form.controls.discountName.hasError('maxlength')) {
+            <mat-error>Discount name must be 120 characters or fewer.</mat-error>
+          }
+        </mat-form-field>
+
+        <div class="two-col-row">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Discount Type</mat-label>
+            <mat-select formControlName="discountType" required>
+              @for (option of discountTypeOptions; track option.value) {
+                <mat-option [value]="option.value">{{ option.label }}</mat-option>
+              }
+            </mat-select>
+            @if (form.controls.discountType.hasError('required')) {
+              <mat-error>Discount type is required.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Discount Value</mat-label>
+            @if (!isPercentageType()) {
+              <span matTextPrefix>₹&nbsp;</span>
+            }
+            <input
+              matInput
+              type="number"
+              formControlName="discountValue"
+              min="0.01"
+              [max]="isPercentageType() ? 100 : null"
+              step="0.01"
+              [placeholder]="isPercentageType() ? 'e.g., 10' : 'e.g., 500'"
+              required
+            />
+            @if (isPercentageType()) {
+              <span matTextSuffix>%</span>
+            }
+            @if (form.controls.discountValue.hasError('required')) {
+              <mat-error>Discount value is required.</mat-error>
+            } @else if (form.controls.discountValue.hasError('min')) {
+              <mat-error>Discount value must be greater than 0.</mat-error>
+            } @else if (form.controls.discountValue.hasError('max')) {
+              <mat-error>Percentage discount cannot exceed 100%.</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="two-col-row">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Start Date</mat-label>
+            <input
+              matInput
+              [matDatepicker]="startPicker"
+              formControlName="startDate"
+              (click)="startPicker.open()"
+              required
+            />
+            <mat-datepicker-toggle matIconSuffix [for]="startPicker" />
+            <mat-datepicker #startPicker />
+            @if (form.controls.startDate.hasError('required')) {
+              <mat-error>Start date is required.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>End Date</mat-label>
+            <input
+              matInput
+              [matDatepicker]="endPicker"
+              formControlName="endDate"
+              (click)="endPicker.open()"
+              required
+            />
+            <mat-datepicker-toggle matIconSuffix [for]="endPicker" />
+            <mat-datepicker #endPicker />
+            @if (form.controls.endDate.hasError('required')) {
+              <mat-error>End date is required.</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        @if (
+          form.hasError('dateRangeInvalid') &&
+          (form.controls.startDate.touched || form.controls.endDate.touched)
+        ) {
+          <div class="range-error" role="alert">
+            <mat-icon aria-hidden="true">error_outline</mat-icon>
+            <span>End date must be on or after the start date.</span>
+          </div>
+        }
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Auto-Discount Product IDs</mat-label>
+          <mat-chip-grid #productChipGrid aria-label="Auto-discount product IDs">
+            @for (productId of productIds(); track productId) {
+              <mat-chip-row (removed)="removeProductId(productId)">
+                #{{ productId }}
+                <button
+                  matChipRemove
+                  type="button"
+                  [attr.aria-label]="'Remove product ID ' + productId"
+                >
+                  <mat-icon>cancel</mat-icon>
+                </button>
+              </mat-chip-row>
+            }
+            <input
+              placeholder="Type Product ID and press Enter or comma..."
+              [matChipInputFor]="productChipGrid"
+              [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+              [matChipInputAddOnBlur]="true"
+              (matChipInputTokenEnd)="addProductId($event)"
+            />
+          </mat-chip-grid>
+          <mat-hint>Optional: Enter numeric Product IDs (e.g. 101, 205)</mat-hint>
+        </mat-form-field>
+
+        @if (productInputError()) {
+          <div class="range-error" role="alert">
+            <mat-icon aria-hidden="true">error_outline</mat-icon>
+            <span>{{ productInputError() }}</span>
+          </div>
+        }
+
+        <div class="toggle-row">
+          <div class="toggle-copy">
+            <span class="toggle-label">Active Status</span>
+            <span class="toggle-hint">Inactive discounts are not applied during checkout</span>
+          </div>
+          <mat-slide-toggle formControlName="isActive" color="primary" aria-label="Active status" />
+        </div>
+      </form>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end" class="dialog-actions">
+    <button mat-stroked-button type="button" [disabled]="isSaving()" (click)="onCancel()">
+      Cancel
+    </button>
+    <button
+      mat-flat-button
+      color="primary"
+      type="submit"
+      form="discount-form"
+      class="save-btn"
+      [disabled]="isSaving() || isFetching()"
+    >
+      @if (isSaving()) {
+        <span class="btn-loading">
+          <mat-spinner diameter="18" aria-label="Saving discount" />
+          <span>Saving...</span>
+        </span>
+      } @else {
+        <span>{{ isEditMode() ? 'Update' : 'Create' }}</span>
+      }
+    </button>
+  </mat-dialog-actions>
+</div>

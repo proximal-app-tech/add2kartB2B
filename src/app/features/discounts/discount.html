@@ -1,0 +1,189 @@
+<app-page-header
+  title="Discounts"
+  subtitle="Configure percentage or flat-rate discounts, validity windows, and auto-discount products."
+  actionLabel="Add Discount"
+  (actionClick)="openCreateDialog()"
+/>
+
+<mat-card class="workspace-card" appearance="outlined">
+  <div class="table-toolbar">
+    <div class="filter-controls">
+      <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+        <mat-label>Search discounts</mat-label>
+        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+        <input
+          matInput
+          type="search"
+          [value]="filterText()"
+          placeholder="Filter by name, type, or value..."
+          (input)="onFilterInput($event)"
+          aria-label="Filter discounts"
+        />
+        @if (filterText()) {
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            aria-label="Clear search filter"
+            (click)="clearFilter()"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="status-filter-field" subscriptSizing="dynamic">
+        <mat-label>Validity &amp; Status</mat-label>
+        <mat-select
+          [value]="selectedStatusFilter()"
+          (valueChange)="onStatusFilterChange($event)"
+          aria-label="Filter by validity and status"
+        >
+          <mat-option value="ALL">All</mat-option>
+          <mat-option value="ACTIVE">Active</mat-option>
+          <mat-option value="SCHEDULED_EXPIRED">Scheduled / Expired</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <button
+      mat-stroked-button
+      type="button"
+      class="refresh-btn"
+      [disabled]="isLoading()"
+      matTooltip="Reload from server"
+      (click)="loadDiscounts()"
+    >
+      <mat-icon aria-hidden="true">refresh</mat-icon>
+      <span>Refresh</span>
+    </button>
+  </div>
+
+  @if (isLoading() && hasLoadedOnce()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Refreshing discounts" />
+  }
+
+  @if (isLoading() && !hasLoadedOnce()) {
+    <div class="initial-loading" role="status" aria-live="polite">
+      <mat-spinner diameter="36" aria-label="Loading discounts" />
+      <span>Loading discounts...</span>
+    </div>
+  } @else {
+    <div class="table-scroll">
+      <table
+        mat-table
+        [dataSource]="dataSource"
+        matSort
+        class="discounts-table"
+        aria-label="Discounts table"
+      >
+        <ng-container matColumnDef="discountName">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Discount Name</th>
+          <td mat-cell *matCellDef="let row" class="name-cell">{{ row.discountName }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="discountType">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Type</th>
+          <td mat-cell *matCellDef="let row">
+            <span
+              class="type-chip"
+              [class.type-chip-percentage]="row.discountType === DiscountType.Percentage"
+              [class.type-chip-flat]="row.discountType === DiscountType.Flat"
+            >
+              {{ formatDiscountType(row.discountType) }}
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="discountValue">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Value</th>
+          <td mat-cell *matCellDef="let row" class="value-cell">
+            {{ formatDiscountValue(row) }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="validityPeriod">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Validity Period</th>
+          <td mat-cell *matCellDef="let row" class="validity-cell">
+            @if (row.startDate && row.endDate) {
+              {{ row.startDate | date: 'mediumDate' }} – {{ row.endDate | date: 'mediumDate' }}
+            } @else {
+              —
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="autoDiscountProducts">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Auto-Discount Products</th>
+          <td mat-cell *matCellDef="let row">
+            <span
+              class="products-badge"
+              [class.products-badge-empty]="(row.autoDiscountProducts?.length ?? 0) === 0"
+            >
+              {{ formatProductCount(row.autoDiscountProducts) }}
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="isActive">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+          <td mat-cell *matCellDef="let row">
+            <span
+              class="status-chip"
+              [class.status-chip-active]="row.isActive"
+              [class.status-chip-inactive]="!row.isActive"
+            >
+              {{ row.isActive ? 'Active' : 'Inactive' }}
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="actions-header">Actions</th>
+          <td mat-cell *matCellDef="let row" class="actions-cell">
+            <button
+              mat-icon-button
+              type="button"
+              color="primary"
+              matTooltip="Edit discount"
+              [attr.aria-label]="'Edit ' + row.discountName"
+              (click)="openEditDialog(row)"
+            >
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              type="button"
+              color="warn"
+              matTooltip="Delete discount"
+              [attr.aria-label]="'Delete ' + row.discountName"
+              (click)="confirmDelete(row)"
+            >
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell empty-cell" [attr.colspan]="displayedColumns.length">
+            @if (filterText() || selectedStatusFilter() !== 'ALL') {
+              No discounts match the current filters.
+            } @else {
+              No discounts found. Click "+ Add Discount" to create one.
+            }
+          </td>
+        </tr>
+      </table>
+    </div>
+  }
+
+  <mat-paginator
+    [pageSize]="10"
+    [pageSizeOptions]="[5, 10, 25, 50]"
+    showFirstLastButtons
+    aria-label="Select page of discounts"
+  />
+</mat-card>
