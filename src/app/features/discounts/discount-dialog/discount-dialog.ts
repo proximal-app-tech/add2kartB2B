@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { COMMA, ENTER } from '@angular/cdk/keycodes';
 import { DestroyRef, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -20,8 +21,10 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { finalize, of } from 'rxjs';
+import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { NotificationService } from '../../../core/services/notification.service';
+import { Product } from '../../products/product.model';
+import { ProductService } from '../../products/product.service';
 import { Discount, DiscountRequest, DiscountType } from '../discount.model';
 import { DiscountService } from '../discount.service';
 
@@ -47,6 +50,7 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
 @Component({
   selector: 'app-discount-dialog',
   imports: [
+    DecimalPipe,
     ReactiveFormsModule,
     MatButtonModule,
     MatChipsModule,
@@ -70,6 +74,7 @@ export class DiscountDialogComponent implements OnInit {
     optional: true,
   });
   private readonly discountService = inject(DiscountService);
+  private readonly productService = inject(ProductService);
   private readonly notification = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -89,6 +94,46 @@ export class DiscountDialogComponent implements OnInit {
   protected readonly isFetching = signal(false);
   protected readonly isSaving = signal(false);
   protected readonly productIds = signal<number[]>([]);
+  protected readonly allProducts = signal<readonly Product[]>([]);
+  private readonly productByIdMap = computed(
+    () => new Map(this.allProducts().map((product) => [String(product.id), product])),
+  );
+  protected readonly assignedProducts = computed<readonly Product[]>(() => {
+    const discountId = this.data?.id ?? this.data?.item?.id;
+    const hasId = discountId !== undefined && discountId !== null && discountId !== '';
+    const seen = new Set<string>();
+    const list: Product[] = [];
+
+    if (hasId) {
+      for (const product of this.allProducts()) {
+        if (
+          product.autoDiscountId !== null &&
+          product.autoDiscountId !== undefined &&
+          String(product.autoDiscountId) === String(discountId)
+        ) {
+          const key = String(product.id);
+          if (!seen.has(key)) {
+            seen.add(key);
+            list.push(product);
+          }
+        }
+      }
+    }
+
+    for (const id of this.productIds()) {
+      const key = String(id);
+      if (seen.has(key)) {
+        continue;
+      }
+      const matched = this.productByIdMap().get(key);
+      if (matched) {
+        seen.add(key);
+        list.push(matched);
+      }
+    }
+
+    return list;
+  });
   protected readonly productInputError = signal<string>('');
   protected readonly selectedDiscountType = signal<DiscountType>(DiscountType.Percentage);
   protected readonly isPercentageType = computed(
@@ -125,23 +170,28 @@ export class DiscountDialogComponent implements OnInit {
     const fallbackItem = this.data?.item;
     const hasValidId = discountId !== undefined && discountId !== null && discountId !== '';
 
-    if (!hasValidId && !fallbackItem) {
-      return;
-    }
-
     this.isFetching.set(true);
-    const source$ = hasValidId
-      ? this.discountService.getById(discountId)
-      : of(fallbackItem as Discount);
-
-    source$
+    forkJoin({
+      products: this.productService.getAll().pipe(catchError(() => of([]))),
+      discount: hasValidId
+        ? this.discountService.getById(discountId)
+        : fallbackItem
+          ? of(fallbackItem)
+          : of(null),
+    })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isFetching.set(false)),
       )
       .subscribe({
-        next: (discount) => {
-          const discountType = discount.discountType ?? fallbackItem?.discountType ?? DiscountType.Percentage;
+        next: ({ products, discount }) => {
+          this.allProducts.set(products);
+          if (!discount) {
+            return;
+          }
+
+          const discountType =
+            discount.discountType ?? fallbackItem?.discountType ?? DiscountType.Percentage;
           this.selectedDiscountType.set(discountType);
           this.applyDiscountValueValidators(discountType);
 
@@ -154,11 +204,11 @@ export class DiscountDialogComponent implements OnInit {
             isActive: discount.isActive ?? fallbackItem?.isActive ?? true,
           });
 
-          const products =
+          const linkedIds =
             discount.autoDiscountProducts?.length
               ? discount.autoDiscountProducts
               : (fallbackItem?.autoDiscountProducts ?? []);
-          this.productIds.set([...products]);
+          this.productIds.set([...linkedIds]);
         },
         error: (err: unknown) => {
           const message =
@@ -167,6 +217,11 @@ export class DiscountDialogComponent implements OnInit {
           this.dialogRef.close(false);
         },
       });
+  }
+
+  protected formatChipLabel(productId: number): string {
+    const product = this.productByIdMap().get(String(productId));
+    return product ? `${product.productName} (#${productId})` : `#${productId}`;
   }
 
   protected addProductId(event: MatChipInputEvent): void {

@@ -24,13 +24,42 @@ describe('DiscountComponent', () => {
     httpMock.verify();
   });
 
-  it('formats type/value/product counts and filters by Active vs Scheduled / Expired', () => {
+  it('lists products selected with autoDiscountId and filters by Active vs Scheduled / Expired', () => {
     const fixture = TestBed.createComponent(DiscountComponent);
     fixture.detectChanges();
 
     const yesterday = new Date(Date.now() - 86_400_000).toISOString();
     const tomorrow = new Date(Date.now() + 86_400_000).toISOString();
     const nextWeek = new Date(Date.now() + 7 * 86_400_000).toISOString();
+
+    httpMock.expectOne(`${environment.apiBaseUrl}/product`).flush({
+      statusCode: 200,
+      message: 'OK',
+      response: [
+        {
+          id: 101,
+          supplierID: 1,
+          productName: 'Sony WH-1000XM5',
+          sku: 'SNY-XM5',
+          brandName: 'Sony',
+          productCategoryId: 1,
+          price: 349.99,
+          autoDiscountId: 1,
+          isActive: true,
+        },
+        {
+          id: 102,
+          supplierID: 1,
+          productName: 'Keychron K2',
+          sku: 'KEY-K2',
+          brandName: 'Keychron',
+          productCategoryId: 1,
+          price: 99,
+          autoDiscountId: null,
+          isActive: true,
+        },
+      ],
+    });
 
     httpMock.expectOne(`${environment.apiBaseUrl}/discount`).flush({
       statusCode: 200,
@@ -43,7 +72,7 @@ describe('DiscountComponent', () => {
           discountValue: 10,
           startDate: yesterday,
           endDate: tomorrow,
-          autoDiscountProducts: [101, 102],
+          autoDiscountProducts: [],
           isActive: true,
         },
         {
@@ -63,7 +92,7 @@ describe('DiscountComponent', () => {
     const rows = fixture.nativeElement.querySelectorAll('tr.mat-mdc-row:not(.mat-mdc-no-data-row)');
     expect(rows.length).toBe(2);
     expect(rows[0].textContent).toContain('10%');
-    expect(rows[0].textContent).toContain('2 products');
+    expect(rows[0].textContent).toContain('Sony WH-1000XM5');
     expect(rows[1].textContent).toContain('₹500');
     expect(rows[1].textContent).toContain('None');
 
@@ -88,6 +117,12 @@ describe('DiscountComponent', () => {
     } as never);
 
     fixture.detectChanges();
+
+    httpMock.expectOne(`${environment.apiBaseUrl}/product`).flush({
+      statusCode: 200,
+      message: 'OK',
+      response: [],
+    });
 
     httpMock.expectOne(`${environment.apiBaseUrl}/discount`).flush({
       statusCode: 200,
@@ -116,6 +151,9 @@ describe('DiscountComponent', () => {
     expect(deleteReq.request.method).toBe('DELETE');
     deleteReq.flush({ statusCode: 200, message: 'Deleted', response: null });
 
+    httpMock
+      .expectOne(`${environment.apiBaseUrl}/product`)
+      .flush({ statusCode: 200, message: 'OK', response: [] });
     httpMock
       .expectOne(`${environment.apiBaseUrl}/discount`)
       .flush({ statusCode: 200, message: 'OK', response: [] });

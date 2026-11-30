@@ -112,15 +112,34 @@
   color: #334155;
 }
 
+.linked-products-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 280px;
+  padding: 4px 0;
+}
+
 .products-badge {
   display: inline-flex;
   align-items: center;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 2px 10px;
   border-radius: 999px;
   background-color: #f3e8ff;
   color: #6d28d9;
   font-size: 0.78rem;
   font-weight: 500;
+}
+
+.products-more {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #475569;
 }
 
 .products-badge-empty {

@@ -116,12 +116,25 @@
         <ng-container matColumnDef="autoDiscountProducts">
           <th mat-header-cell *matHeaderCellDef mat-sort-header>Auto-Discount Products</th>
           <td mat-cell *matCellDef="let row">
-            <span
-              class="products-badge"
-              [class.products-badge-empty]="(row.autoDiscountProducts?.length ?? 0) === 0"
-            >
-              {{ formatProductCount(row.autoDiscountProducts) }}
-            </span>
+            @if (getLinkedProducts(row); as linkedProducts) {
+              @if (linkedProducts.length === 0) {
+                <span class="products-badge products-badge-empty">None</span>
+              } @else {
+                <div class="linked-products-list">
+                  @for (product of linkedProducts.slice(0, 3); track product.id ?? $index) {
+                    <span
+                      class="products-badge"
+                      [matTooltip]="product.sku ? product.productName + ' (' + product.sku + ')' : product.productName"
+                    >
+                      {{ product.productName }}
+                    </span>
+                  }
+                  @if (linkedProducts.length > 3) {
+                    <span class="products-more">+{{ linkedProducts.length - 3 }} more</span>
+                  }
+                </div>
+              }
+            }
           </td>
         </ng-container>
 

@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 import { NotificationService } from '../../../core/services/notification.service';
 import { DiscountType } from '../discount.model';
 import { DiscountService } from '../discount.service';
+import { ProductService } from '../../products/product.service';
 import { DiscountDialogComponent } from './discount-dialog';
 
 describe('DiscountDialogComponent', () => {
@@ -26,6 +27,7 @@ describe('DiscountDialogComponent', () => {
         { provide: MatDialogRef, useValue: dialogRefMock },
         { provide: MAT_DIALOG_DATA, useValue: {} },
         { provide: DiscountService, useValue: discountServiceMock },
+        { provide: ProductService, useValue: { getAll: vi.fn().mockReturnValue(of([])) } },
       ],
     }).compileComponents();
 
@@ -123,6 +125,7 @@ describe('DiscountDialogComponent', () => {
         { provide: MatDialogRef, useValue: dialogRefMock },
         { provide: MAT_DIALOG_DATA, useValue: { id: 5 } },
         { provide: DiscountService, useValue: discountServiceMock },
+        { provide: ProductService, useValue: { getAll: vi.fn().mockReturnValue(of([])) } },
       ],
     }).compileComponents();
 
@@ -170,6 +173,7 @@ describe('DiscountDialogComponent', () => {
         { provide: MatDialogRef, useValue: dialogRefMock },
         { provide: MAT_DIALOG_DATA, useValue: {} },
         { provide: DiscountService, useValue: discountServiceMock },
+        { provide: ProductService, useValue: { getAll: vi.fn().mockReturnValue(of([])) } },
       ],
     }).compileComponents();
 
@@ -214,6 +218,7 @@ describe('DiscountDialogComponent', () => {
         { provide: MatDialogRef, useValue: dialogRefMock },
         { provide: MAT_DIALOG_DATA, useValue: { id: 5 } },
         { provide: DiscountService, useValue: discountServiceMock },
+        { provide: ProductService, useValue: { getAll: vi.fn().mockReturnValue(of([])) } },
       ],
     }).compileComponents();
 
@@ -238,5 +243,97 @@ describe('DiscountDialogComponent', () => {
         isActive: false,
       }),
     );
+  });
+
+  it('lists products linked via autoDiscountId inside the Edit dialog', async () => {
+    const dialogRefMock = { close: vi.fn() };
+    const discountServiceMock = {
+      create: vi.fn(),
+      update: vi.fn(),
+      getById: vi.fn().mockReturnValue(
+        of({
+          id: 5,
+          discountName: 'NEW10%',
+          discountType: DiscountType.Percentage,
+          discountValue: 10,
+          startDate: '2026-11-08T02:21:04.031Z',
+          endDate: '2026-11-10T02:21:04.031Z',
+          autoDiscountProducts: [],
+          isActive: true,
+        }),
+      ),
+    };
+    const productServiceMock = {
+      getAll: vi.fn().mockReturnValue(
+        of([
+          {
+            id: 10,
+            supplierID: 1,
+            productName: 'Sony WH-1000XM5',
+            sku: 'SNY-XM5',
+            globalIdentifier: '',
+            brandName: 'Sony',
+            productCategoryId: 1,
+            shortDescription: '',
+            longDescription: '',
+            keyFeatures: [],
+            images: [],
+            productVideos: [],
+            variantValue: 250,
+            unitOfMeasure: 'g',
+            price: 349.99,
+            autoDiscountId: 5,
+            isReturnEligible: false,
+            returnConditions: [],
+            isExchangeEligible: false,
+            exchangeConditions: [],
+            isActive: true,
+          },
+          {
+            id: 11,
+            supplierID: 1,
+            productName: 'Unlinked Mouse',
+            sku: 'MSE-1',
+            globalIdentifier: '',
+            brandName: 'Logi',
+            productCategoryId: 1,
+            shortDescription: '',
+            longDescription: '',
+            keyFeatures: [],
+            images: [],
+            productVideos: [],
+            variantValue: 100,
+            unitOfMeasure: 'g',
+            price: 49.99,
+            autoDiscountId: 99,
+            isReturnEligible: false,
+            returnConditions: [],
+            isExchangeEligible: false,
+            exchangeConditions: [],
+            isActive: true,
+          },
+        ]),
+      ),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [DiscountDialogComponent],
+      providers: [
+        provideHttpClient(),
+        { provide: MatDialogRef, useValue: dialogRefMock },
+        { provide: MAT_DIALOG_DATA, useValue: { id: 5 } },
+        { provide: DiscountService, useValue: discountServiceMock },
+        { provide: ProductService, useValue: productServiceMock },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(DiscountDialogComponent);
+    fixture.detectChanges();
+
+    const panel = fixture.nativeElement.querySelector('.assigned-products-panel') as HTMLElement;
+    expect(panel).not.toBeNull();
+    expect(panel.textContent).toContain('Sony WH-1000XM5');
+    expect(panel.textContent).toContain('SNY-XM5');
+    expect(panel.textContent).not.toContain('Unlinked Mouse');
   });
 });

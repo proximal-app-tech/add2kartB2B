@@ -51,7 +51,13 @@ export class DiscountService extends BaseCrudService<Discount, DiscountRequest> 
     const rawProducts = item.autoDiscountProducts ?? item.AutoDiscountProducts ?? [];
     const normalizedProducts = Array.isArray(rawProducts)
       ? rawProducts
-          .map((value) => Number(value))
+          .map((value) => {
+            if (value !== null && typeof value === 'object') {
+              const record = value as Record<string, unknown>;
+              return Number(record['id'] ?? record['productId'] ?? record['ProductId'] ?? 0);
+            }
+            return Number(value);
+          })
           .filter((num) => Number.isInteger(num) && num > 0)
       : [];
 

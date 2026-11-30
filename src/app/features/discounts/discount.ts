@@ -1,5 +1,14 @@
 import { DatePipe } from '@angular/common';
-import { DestroyRef, Component, OnInit, effect, inject, signal, viewChild } from '@angular/core';
+import {
+  DestroyRef,
+  Component,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -15,13 +24,15 @@ import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { NotificationService } from '../../core/services/notification.service';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header';
+import { Product } from '../products/product.model';
+import { ProductService } from '../products/product.service';
 import {
   DiscountDialogComponent,
   DiscountDialogData,
@@ -59,6 +70,7 @@ interface DiscountFilterState {
 })
 export class DiscountComponent implements OnInit {
   private readonly discountService = inject(DiscountService);
+  private readonly productService = inject(ProductService);
   private readonly dialog = inject(MatDialog);
   private readonly notification = inject(NotificationService);
   private readonly router = inject(Router);
@@ -79,6 +91,11 @@ export class DiscountComponent implements OnInit {
   ];
 
   protected readonly dataSource = new MatTableDataSource<Discount>([]);
+  protected readonly products = signal<readonly Product[]>([]);
+  private readonly productByIdMap = computed(
+    () => new Map(this.products().map((product) => [String(product.id), product])),
+  );
+
   protected readonly isLoading = signal(false);
   protected readonly hasLoadedOnce = signal(false);
   protected readonly filterText = signal('');
@@ -91,7 +108,7 @@ export class DiscountComponent implements OnInit {
         return Number.isNaN(parsed) ? 0 : parsed;
       }
       if (property === 'autoDiscountProducts') {
-        return item.autoDiscountProducts?.length ?? 0;
+        return this.getLinkedProducts(item).length;
       }
       if (property === 'isActive') {
         return item.isActive ? 1 : 0;
@@ -120,11 +137,16 @@ export class DiscountComponent implements OnInit {
       const typeLabel = this.formatDiscountType(item.discountType).toLowerCase();
       const valueLabel = this.formatDiscountValue(item).toLowerCase();
       const statusText = item.isActive ? 'active' : 'inactive';
+      const linkedNames = this.getLinkedProducts(item)
+        .map((p) => `${p.productName} ${p.sku}`.toLowerCase())
+        .join(' ');
+
       return (
         item.discountName.toLowerCase().includes(parsed.text) ||
         typeLabel.includes(parsed.text) ||
         valueLabel.includes(parsed.text) ||
-        statusText.includes(parsed.text)
+        statusText.includes(parsed.text) ||
+        linkedNames.includes(parsed.text)
       );
     };
 
@@ -156,8 +178,10 @@ export class DiscountComponent implements OnInit {
 
   protected loadDiscounts(): void {
     this.isLoading.set(true);
-    this.discountService
-      .getAll()
+    forkJoin({
+      products: this.productService.getAll().pipe(catchError(() => of([]))),
+      discounts: this.discountService.getAll(),
+    })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => {
@@ -166,7 +190,8 @@ export class DiscountComponent implements OnInit {
         }),
       )
       .subscribe({
-        next: (discounts) => {
+        next: ({ products, discounts }) => {
+          this.products.set(products);
           this.dataSource.data = discounts;
         },
         error: (err: unknown) => {
@@ -177,6 +202,64 @@ export class DiscountComponent implements OnInit {
       });
   }
 
+  protected getLinkedProducts(discount: Discount): readonly Product[] {
+    const byId = this.productByIdMap();
+    const seen = new Set<string>();
+    const linked: Product[] = [];
+
+    for (const product of this.products()) {
+      if (
+        product.autoDiscountId !== null &&
+        product.autoDiscountId !== undefined &&
+        String(product.autoDiscountId) === String(discount.id)
+      ) {
+        const key = String(product.id);
+        if (!seen.has(key)) {
+          seen.add(key);
+          linked.push(product);
+        }
+      }
+    }
+
+    for (const rawId of discount.autoDiscountProducts ?? []) {
+      const key = String(rawId);
+      if (seen.has(key)) {
+        continue;
+      }
+      seen.add(key);
+      const matched = byId.get(key);
+      if (matched) {
+        linked.push(matched);
+      } else {
+        linked.push({
+          id: rawId,
+          supplierID: '',
+          productName: `Product #${rawId}`,
+          sku: '',
+          globalIdentifier: '',
+          brandName: '',
+          productCategoryId: '',
+          shortDescription: '',
+          longDescription: '',
+          keyFeatures: [],
+          images: [],
+          productVideos: [],
+          variantValue: 0,
+          unitOfMeasure: '',
+          price: 0,
+          autoDiscountId: discount.id,
+          isReturnEligible: false,
+          returnConditions: [],
+          isExchangeEligible: false,
+          exchangeConditions: [],
+          isActive: true,
+        });
+      }
+    }
+
+    return linked;
+  }
+
   protected formatDiscountType(type: DiscountType): string {
     return type === DiscountType.Flat ? 'Flat' : 'Percentage';
   }
@@ -185,14 +268,6 @@ export class DiscountComponent implements OnInit {
     return discount.discountType === DiscountType.Flat
       ? `₹${discount.discountValue}`
       : `${discount.discountValue}%`;
-  }
-
-  protected formatProductCount(products: readonly number[] | undefined): string {
-    const count = products?.length ?? 0;
-    if (count === 0) {
-      return 'None';
-    }
-    return count === 1 ? '1 product' : `${count} products`;
   }
 
   protected onFilterInput(event: Event): void {
@@ -212,7 +287,7 @@ export class DiscountComponent implements OnInit {
     const dialogRef = this.dialog.open<DiscountDialogComponent, DiscountDialogData, boolean>(
       DiscountDialogComponent,
       {
-        width: '600px',
+        width: '620px',
         maxWidth: '95vw',
         disableClose: true,
         data: {},
@@ -234,7 +309,7 @@ export class DiscountComponent implements OnInit {
     const dialogRef = this.dialog.open<DiscountDialogComponent, DiscountDialogData, boolean>(
       DiscountDialogComponent,
       {
-        width: '600px',
+        width: '620px',
         maxWidth: '95vw',
         disableClose: true,
         data: { id: discount.id, item: discount },

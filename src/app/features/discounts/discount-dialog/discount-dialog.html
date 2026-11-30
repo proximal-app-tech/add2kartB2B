@@ -134,7 +134,7 @@
           <mat-chip-grid #productChipGrid aria-label="Auto-discount product IDs">
             @for (productId of productIds(); track productId) {
               <mat-chip-row (removed)="removeProductId(productId)">
-                #{{ productId }}
+                {{ formatChipLabel(productId) }}
                 <button
                   matChipRemove
                   type="button"
@@ -159,6 +159,34 @@
           <div class="range-error" role="alert">
             <mat-icon aria-hidden="true">error_outline</mat-icon>
             <span>{{ productInputError() }}</span>
+          </div>
+        }
+
+        @if (isEditMode()) {
+          <div class="assigned-products-panel">
+            <div class="assigned-header">
+              <span class="assigned-title">Products Linked via AutoDiscountId</span>
+              <span class="assigned-count">{{ assignedProducts().length }}</span>
+            </div>
+            @if (assignedProducts().length === 0) {
+              <p class="assigned-empty">
+                No products currently have this discount selected as their Auto Discount.
+              </p>
+            } @else {
+              <ul class="assigned-list">
+                @for (product of assignedProducts(); track product.id ?? $index) {
+                  <li class="assigned-item">
+                    <div class="assigned-item-copy">
+                      <span class="assigned-name">{{ product.productName }}</span>
+                      @if (product.sku) {
+                        <span class="assigned-sku">{{ product.sku }}</span>
+                      }
+                    </div>
+                    <span class="assigned-price">₹{{ product.price | number: '1.2-2' }}</span>
+                  </li>
+                }
+              </ul>
+            }
           </div>
         }
 
