@@ -1,0 +1,147 @@
+<app-page-header
+  title="Tax Groups"
+  subtitle="Define composite tax slabs for B2B invoicing and tax component assignment."
+  actionLabel="Add Tax Group"
+  (actionClick)="openCreateDialog()"
+/>
+
+<mat-card class="workspace-card" appearance="outlined">
+  <div class="table-toolbar">
+    <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+      <mat-label>Search tax groups</mat-label>
+      <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+      <input
+        matInput
+        type="search"
+        [value]="filterText()"
+        placeholder="Filter by tax code or name..."
+        (input)="onFilterInput($event)"
+        aria-label="Filter tax groups"
+      />
+      @if (filterText()) {
+        <button
+          mat-icon-button
+          matSuffix
+          type="button"
+          aria-label="Clear search filter"
+          (click)="clearFilter()"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      }
+    </mat-form-field>
+
+    <button
+      mat-stroked-button
+      type="button"
+      class="refresh-btn"
+      [disabled]="isLoading()"
+      matTooltip="Reload from server"
+      (click)="loadTaxGroups()"
+    >
+      <mat-icon aria-hidden="true">refresh</mat-icon>
+      <span>Refresh</span>
+    </button>
+  </div>
+
+  @if (isLoading() && hasLoadedOnce()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Refreshing tax groups" />
+  }
+
+  @if (isLoading() && !hasLoadedOnce()) {
+    <div class="initial-loading" role="status" aria-live="polite">
+      <mat-spinner diameter="36" aria-label="Loading tax groups" />
+      <span>Loading tax groups...</span>
+    </div>
+  } @else {
+    <div class="table-scroll">
+      <table
+        mat-table
+        [dataSource]="dataSource"
+        matSort
+        class="tax-groups-table"
+        aria-label="Tax groups table"
+      >
+        <ng-container matColumnDef="taxCode">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Tax Code</th>
+          <td mat-cell *matCellDef="let row">
+            <code class="code-badge">{{ row.taxCode }}</code>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="taxName">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Tax Name</th>
+          <td mat-cell *matCellDef="let row" class="name-cell">{{ row.taxName }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="isActive">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+          <td mat-cell *matCellDef="let row">
+            <span
+              class="status-chip"
+              [class.status-chip-active]="row.isActive"
+              [class.status-chip-inactive]="!row.isActive"
+            >
+              {{ row.isActive ? 'Active' : 'Inactive' }}
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="actions-header">Actions</th>
+          <td mat-cell *matCellDef="let row" class="actions-cell">
+            <a
+              mat-icon-button
+              [routerLink]="['/tax-components']"
+              [queryParams]="{ taxGroupId: row.id }"
+              matTooltip="View tax components"
+              [attr.aria-label]="'View components for ' + row.taxName"
+            >
+              <mat-icon>calculate</mat-icon>
+            </a>
+            <button
+              mat-icon-button
+              type="button"
+              color="primary"
+              matTooltip="Edit tax group"
+              [attr.aria-label]="'Edit ' + row.taxName"
+              (click)="openEditDialog(row)"
+            >
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              type="button"
+              color="warn"
+              matTooltip="Delete tax group"
+              [attr.aria-label]="'Delete ' + row.taxName"
+              (click)="confirmDelete(row)"
+            >
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell empty-cell" [attr.colspan]="displayedColumns.length">
+            @if (filterText()) {
+              No tax groups match "{{ filterText() }}".
+            } @else {
+              No tax groups found. Click "+ Add Tax Group" to create one.
+            }
+          </td>
+        </tr>
+      </table>
+    </div>
+  }
+
+  <mat-paginator
+    [pageSize]="10"
+    [pageSizeOptions]="[5, 10, 25, 50]"
+    showFirstLastButtons
+    aria-label="Select page of tax groups"
+  />
+</mat-card>

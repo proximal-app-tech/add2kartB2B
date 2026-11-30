@@ -1,0 +1,96 @@
+<div class="dialog-shell">
+  <div class="dialog-header">
+    <h2 mat-dialog-title class="dialog-title">
+      {{ isEditMode() ? 'Edit Tax Group' : 'Add Tax Group' }}
+    </h2>
+    <button
+      mat-icon-button
+      type="button"
+      aria-label="Close dialog"
+      [disabled]="isSaving()"
+      (click)="onCancel()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <mat-dialog-content class="dialog-content">
+    @if (isFetching()) {
+      <div class="fetching-state" role="status" aria-live="polite">
+        <mat-spinner diameter="32" aria-label="Loading tax group details" />
+        <span>Loading tax group details...</span>
+      </div>
+    } @else {
+      <form
+        id="tax-group-form"
+        class="tax-group-form"
+        [formGroup]="form"
+        (ngSubmit)="onSubmit()"
+        novalidate
+      >
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Tax Code</mat-label>
+          <input
+            matInput
+            type="text"
+            formControlName="taxCode"
+            placeholder="e.g., GST18"
+            required
+          />
+          @if (form.controls.taxCode.hasError('required')) {
+            <mat-error>Tax code is required.</mat-error>
+          } @else if (form.controls.taxCode.hasError('maxlength')) {
+            <mat-error>Tax code must be 50 characters or fewer.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Tax Name</mat-label>
+          <input
+            matInput
+            type="text"
+            formControlName="taxName"
+            placeholder="e.g., GST 18%"
+            required
+          />
+          @if (form.controls.taxName.hasError('required')) {
+            <mat-error>Tax name is required.</mat-error>
+          } @else if (form.controls.taxName.hasError('maxlength')) {
+            <mat-error>Tax name must be 120 characters or fewer.</mat-error>
+          }
+        </mat-form-field>
+
+        <div class="toggle-row">
+          <div class="toggle-copy">
+            <span class="toggle-label">Active Status</span>
+            <span class="toggle-hint">Inactive tax groups cannot be assigned to new products</span>
+          </div>
+          <mat-slide-toggle formControlName="isActive" color="primary" aria-label="Active status" />
+        </div>
+      </form>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end" class="dialog-actions">
+    <button mat-stroked-button type="button" [disabled]="isSaving()" (click)="onCancel()">
+      Cancel
+    </button>
+    <button
+      mat-flat-button
+      color="primary"
+      type="submit"
+      form="tax-group-form"
+      class="save-btn"
+      [disabled]="isSaving() || isFetching()"
+    >
+      @if (isSaving()) {
+        <span class="btn-loading">
+          <mat-spinner diameter="18" aria-label="Saving tax group" />
+          <span>Saving...</span>
+        </span>
+      } @else {
+        <span>{{ isEditMode() ? 'Update' : 'Create' }}</span>
+      }
+    </button>
+  </mat-dialog-actions>
+</div>
