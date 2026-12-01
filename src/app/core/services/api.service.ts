@@ -73,8 +73,19 @@ export class ApiService {
       return payload;
     }
 
+    if (Array.isArray(payload)) {
+      const messages = this.extractMessagesFromArray(payload);
+      if (messages.length > 0) {
+        return messages.join(' ');
+      }
+    }
+
     if (payload && typeof payload === 'object') {
       const record = payload as Record<string, unknown>;
+      const errorDetails = this.extractErrorsField(record['errors']);
+      if (errorDetails) {
+        return errorDetails;
+      }
       if (typeof record['message'] === 'string' && record['message'].trim().length > 0) {
         return record['message'];
       }
@@ -84,5 +95,43 @@ export class ApiService {
     }
 
     return error.message || `Request failed with status ${error.status}.`;
+  }
+
+  private extractErrorsField(errors: unknown): string | null {
+    if (Array.isArray(errors)) {
+      const messages = this.extractMessagesFromArray(errors);
+      return messages.length > 0 ? messages.join(' ') : null;
+    }
+
+    if (errors && typeof errors === 'object') {
+      const values = Object.values(errors as Record<string, unknown>);
+      const collected: string[] = [];
+      for (const entry of values) {
+        if (Array.isArray(entry)) {
+          collected.push(...this.extractMessagesFromArray(entry));
+        } else if (typeof entry === 'string' && entry.trim().length > 0) {
+          collected.push(entry.trim());
+        }
+      }
+      return collected.length > 0 ? collected.join(' ') : null;
+    }
+
+    return null;
+  }
+
+  private extractMessagesFromArray(items: unknown[]): string[] {
+    const messages: string[] = [];
+    for (const item of items) {
+      if (typeof item === 'string' && item.trim().length > 0) {
+        messages.push(item.trim());
+      } else if (item && typeof item === 'object') {
+        const record = item as Record<string, unknown>;
+        const text = record['description'] ?? record['message'] ?? record['errorMessage'];
+        if (typeof text === 'string' && text.trim().length > 0) {
+          messages.push(text.trim());
+        }
+      }
+    }
+    return messages;
   }
 }

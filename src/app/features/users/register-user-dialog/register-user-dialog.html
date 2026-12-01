@@ -1,0 +1,121 @@
+<div class="dialog-shell">
+  <div class="dialog-header">
+    <h2 mat-dialog-title class="dialog-title">Register User</h2>
+    <button
+      mat-icon-button
+      type="button"
+      aria-label="Close dialog"
+      [disabled]="isSubmitting()"
+      (click)="onCancel()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <mat-dialog-content class="dialog-content">
+    <form
+      id="register-user-form"
+      class="user-form"
+      [formGroup]="form"
+      (ngSubmit)="onSubmit()"
+      novalidate
+    >
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Email / Username</mat-label>
+        <input
+          matInput
+          type="email"
+          formControlName="userName"
+          placeholder="admin@example.com"
+          autocomplete="email"
+          required
+        />
+        <mat-icon matPrefix aria-hidden="true">mail</mat-icon>
+        @if (form.controls.userName.hasError('required')) {
+          <mat-error>Email address is required.</mat-error>
+        } @else if (form.controls.userName.hasError('email')) {
+          <mat-error>Please enter a valid email address.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Password</mat-label>
+        <input
+          matInput
+          [type]="hidePassword() ? 'password' : 'text'"
+          formControlName="password"
+          autocomplete="new-password"
+          required
+        />
+        <mat-icon matPrefix aria-hidden="true">lock</mat-icon>
+        <button
+          mat-icon-button
+          matSuffix
+          type="button"
+          (click)="togglePasswordVisibility()"
+          [attr.aria-label]="hidePassword() ? 'Show password' : 'Hide password'"
+          [attr.aria-pressed]="!hidePassword()"
+        >
+          <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
+        </button>
+        <mat-hint>Min 8 chars with uppercase, lowercase, number, and symbol</mat-hint>
+        @if (form.controls.password.hasError('required')) {
+          <mat-error>Password is required.</mat-error>
+        } @else if (form.controls.password.hasError('weakPassword')) {
+          <mat-error>{{ formatWeakPasswordError() }}</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Confirm Password</mat-label>
+        <input
+          matInput
+          [type]="hideConfirmPassword() ? 'password' : 'text'"
+          formControlName="confirmPassword"
+          [errorStateMatcher]="confirmErrorMatcher"
+          autocomplete="new-password"
+          required
+        />
+        <mat-icon matPrefix aria-hidden="true">lock_outline</mat-icon>
+        <button
+          mat-icon-button
+          matSuffix
+          type="button"
+          (click)="toggleConfirmPasswordVisibility()"
+          [attr.aria-label]="hideConfirmPassword() ? 'Show confirm password' : 'Hide confirm password'"
+          [attr.aria-pressed]="!hideConfirmPassword()"
+        >
+          <mat-icon>{{ hideConfirmPassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
+        </button>
+        @if (form.controls.confirmPassword.hasError('required')) {
+          <mat-error>Please confirm the password.</mat-error>
+        } @else if (form.hasError('passwordMismatch')) {
+          <mat-error>Passwords do not match.</mat-error>
+        }
+      </mat-form-field>
+    </form>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end" class="dialog-actions">
+    <button mat-stroked-button type="button" [disabled]="isSubmitting()" (click)="onCancel()">
+      Cancel
+    </button>
+    <button
+      mat-flat-button
+      color="primary"
+      type="submit"
+      form="register-user-form"
+      class="submit-btn"
+      [disabled]="isSubmitting()"
+    >
+      @if (isSubmitting()) {
+        <span class="btn-loading">
+          <mat-spinner diameter="18" aria-label="Registering user" />
+          <span>Registering...</span>
+        </span>
+      } @else {
+        <span>Register</span>
+      }
+    </button>
+  </mat-dialog-actions>
+</div>
