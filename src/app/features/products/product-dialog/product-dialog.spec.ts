@@ -211,4 +211,48 @@ describe('ProductDialogComponent', () => {
       }),
     );
   });
+
+  it('lists existing suppliers in Add mode even when isActive is false or omitted', async () => {
+    const dialogRefMock = { close: vi.fn() };
+    const supplierServiceMock = {
+      getAll: vi.fn().mockReturnValue(
+        of([
+          { id: 1, supplierLegalName: 'Sannila Infotainments', tradingName: 'Sannila Info', isActive: false },
+          { id: 2, supplierLegalName: 'Metro Logistics', tradingName: 'Metro Trade' },
+        ]),
+      ),
+    };
+    const categoryServiceMock = {
+      getAll: vi.fn().mockReturnValue(of([])),
+    };
+    const discountServiceMock = {
+      getAll: vi.fn().mockReturnValue(of([])),
+    };
+    const productServiceMock = {
+      create: vi.fn(),
+      update: vi.fn(),
+      getById: vi.fn(),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [ProductDialogComponent],
+      providers: [
+        provideHttpClient(),
+        { provide: MatDialogRef, useValue: dialogRefMock },
+        { provide: MAT_DIALOG_DATA, useValue: {} },
+        { provide: SupplierService, useValue: supplierServiceMock },
+        { provide: ProductCategoryService, useValue: categoryServiceMock },
+        { provide: DiscountService, useValue: discountServiceMock },
+        { provide: ProductService, useValue: productServiceMock },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(ProductDialogComponent);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance as unknown as {
+      suppliers: () => { id: number | string }[];
+    };
+    expect(component.suppliers().map((s) => s.id)).toEqual([1, 2]);
+  });
 });

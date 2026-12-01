@@ -111,7 +111,14 @@ export class ProductDialogComponent implements OnInit {
     this.isFetching.set(true);
 
     forkJoin({
-      suppliers: this.supplierService.getAll().pipe(catchError(() => of([]))),
+      suppliers: this.supplierService.getAll().pipe(
+        catchError((err: unknown) => {
+          const msg =
+            err instanceof Error && err.message ? err.message : 'Failed to load suppliers.';
+          this.notification.showError(msg);
+          return of([]);
+        }),
+      ),
       categories: this.productCategoryService.getAll().pipe(catchError(() => of([]))),
       discounts: this.discountService.getAll().pipe(catchError(() => of([]))),
       product: hasValidId
@@ -129,13 +136,7 @@ export class ProductDialogComponent implements OnInit {
           const resolved = this.mergeWithFallback(product, fallbackItem);
           this.loadedProduct = resolved;
 
-          this.suppliers.set(
-            suppliers.filter(
-              (s) =>
-                s.isActive !== false ||
-                (resolved && String(s.id) === String(resolved.supplierID)),
-            ),
-          );
+          this.suppliers.set(suppliers);
           this.productCategories.set(
             categories.filter(
               (c) =>

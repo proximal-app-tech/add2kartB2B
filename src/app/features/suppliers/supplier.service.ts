@@ -42,7 +42,12 @@ export class SupplierService extends BaseEntityService<Supplier, SupplierRequest
   protected readonly endpoint = '/suppliers';
 
   override getAll(): Observable<Supplier[]> {
-    return super.getAll().pipe(map((items) => items.map((item) => this.normalizeSupplier(item))));
+    return super.getAll().pipe(
+      map((items) => {
+        const list = Array.isArray(items) ? items : [];
+        return list.map((item) => this.normalizeSupplier(item));
+      }),
+    );
   }
 
   override getById(id: number | string): Observable<Supplier> {
