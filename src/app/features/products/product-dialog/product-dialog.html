@@ -167,7 +167,7 @@
             </div>
           </mat-tab>
 
-          <mat-tab label="Pricing, Variant & Auto-Discount">
+          <mat-tab label="Pricing, Tax, Variant & Auto-Discount">
             <div class="tab-panel">
               <div class="toggle-row">
                 <div class="toggle-copy">
@@ -349,7 +349,7 @@
                 </div>
               }
 
-              <div class="two-col-row">
+              <div class="three-col-row">
                 <mat-form-field appearance="outline" class="full-width">
                   <mat-label>Unit of Measure</mat-label>
                   <input
@@ -364,6 +364,18 @@
                       <mat-option [value]="unit">{{ unit }}</mat-option>
                     }
                   </mat-autocomplete>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Tax Group (Optional)</mat-label>
+                  <mat-select formControlName="taxGroupId" [compareWith]="compareIds">
+                    <mat-option [value]="null">None (No Tax Group)</mat-option>
+                    @for (group of taxGroups(); track group.id ?? $index) {
+                      <mat-option [value]="group.id">
+                        {{ formatTaxGroupLabel(group) }}
+                      </mat-option>
+                    }
+                  </mat-select>
                 </mat-form-field>
 
                 <mat-form-field appearance="outline" class="full-width">

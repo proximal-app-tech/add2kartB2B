@@ -64,6 +64,19 @@ describe('ProductComponent', () => {
       ],
     });
 
+    httpMock.expectOne(`${environment.apiBaseUrl}/taxGroup`).flush({
+      statusCode: 200,
+      message: 'OK',
+      response: [
+        {
+          id: 4,
+          taxCode: 'GST18',
+          taxName: 'GST 18%',
+          isActive: true,
+        },
+      ],
+    });
+
     httpMock.expectOne(`${environment.apiBaseUrl}/product`).flush({
       statusCode: 200,
       message: 'OK',
@@ -84,6 +97,7 @@ describe('ProductComponent', () => {
           variantValue: 250,
           unitOfMeasure: 'g',
           price: 349.99,
+          taxGroupId: 4,
           autoDiscountId: 9,
           isReturnEligible: true,
           returnConditions: [],
@@ -128,6 +142,7 @@ describe('ProductComponent', () => {
     expect(rows.length).toBe(2);
     expect(rows[0].textContent).toContain('Audio');
     expect(rows[0].textContent).toContain('Apex Wholesale');
+    expect(rows[0].textContent).toContain('GST 18% (GST18)');
     expect(rows[0].textContent).toContain('NEW10%');
     expect(rows[1].textContent).toContain('120.00');
     expect(rows[1].textContent).toContain('150.00');
@@ -157,6 +172,7 @@ describe('ProductComponent', () => {
     httpMock.expectOne(`${environment.apiBaseUrl}/suppliers`).flush({ statusCode: 200, message: 'OK', response: [] });
     httpMock.expectOne(`${environment.apiBaseUrl}/ProductCategories`).flush({ statusCode: 200, message: 'OK', response: [] });
     httpMock.expectOne(`${environment.apiBaseUrl}/discount`).flush({ statusCode: 200, message: 'OK', response: [] });
+    httpMock.expectOne(`${environment.apiBaseUrl}/taxGroup`).flush({ statusCode: 200, message: 'OK', response: [] });
     httpMock.expectOne(`${environment.apiBaseUrl}/product`).flush({
       statusCode: 200,
       message: 'OK',
@@ -187,6 +203,7 @@ describe('ProductComponent', () => {
     httpMock.expectOne(`${environment.apiBaseUrl}/suppliers`).flush({ statusCode: 200, message: 'OK', response: [] });
     httpMock.expectOne(`${environment.apiBaseUrl}/ProductCategories`).flush({ statusCode: 200, message: 'OK', response: [] });
     httpMock.expectOne(`${environment.apiBaseUrl}/discount`).flush({ statusCode: 200, message: 'OK', response: [] });
+    httpMock.expectOne(`${environment.apiBaseUrl}/taxGroup`).flush({ statusCode: 200, message: 'OK', response: [] });
     httpMock.expectOne(`${environment.apiBaseUrl}/product`).flush({ statusCode: 200, message: 'OK', response: [] });
     fixture.detectChanges();
 

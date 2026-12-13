@@ -23,6 +23,7 @@ export interface Product {
   stockValue?: number | null;
   isMultipleVariant?: boolean;
   variantList?: ProductVariant[];
+  taxGroupId?: number | string | null;
   autoDiscountId: number | string | null;
   isReturnEligible: boolean;
   returnConditions: string[];
@@ -34,6 +35,7 @@ export interface Product {
   updatedAt?: string;
   supplierName?: string;
   productCategoryName?: string;
+  taxGroupName?: string;
   autoDiscountName?: string;
   supplier?: {
     id?: number | string;
@@ -45,6 +47,12 @@ export interface Product {
   productCategory?: {
     id?: number | string;
     name?: string;
+  } | null;
+  taxGroup?: {
+    id?: number | string;
+    taxGroupId?: number | string;
+    taxCode?: string;
+    taxName?: string;
   } | null;
   autoDiscount?: {
     id?: number | string;
@@ -70,6 +78,7 @@ export interface ProductCreateRequest {
   stockValue: number | null;
   isMultipleVariant: boolean;
   variantList: ProductVariant[];
+  taxGroupId: number | string | null;
   autoDiscountId: number | string | null;
   isReturnEligible: boolean;
   returnConditions: string[];

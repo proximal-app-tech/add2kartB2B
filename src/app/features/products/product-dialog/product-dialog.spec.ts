@@ -8,6 +8,7 @@ import { DiscountType } from '../../discounts/discount.model';
 import { DiscountService } from '../../discounts/discount.service';
 import { ProductCategoryService } from '../../product-categories/product-category.service';
 import { SupplierService } from '../../suppliers/supplier.service';
+import { TaxGroupService } from '../../tax-groups/tax-group.service';
 import { ProductService } from '../product.service';
 import { ProductDialogComponent } from './product-dialog';
 
@@ -40,6 +41,11 @@ describe('ProductDialogComponent', () => {
         ]),
       ),
     };
+    const taxGroupServiceMock = {
+      getAll: vi.fn().mockReturnValue(
+        of([{ id: 4, taxCode: 'GST18', taxName: 'GST 18%', isActive: true }]),
+      ),
+    };
     const productServiceMock = {
       create: vi.fn().mockReturnValue(
         of({ statusCode: 201, message: 'Successfully created', response: null }),
@@ -57,6 +63,7 @@ describe('ProductDialogComponent', () => {
         { provide: SupplierService, useValue: supplierServiceMock },
         { provide: ProductCategoryService, useValue: categoryServiceMock },
         { provide: DiscountService, useValue: discountServiceMock },
+        { provide: TaxGroupService, useValue: taxGroupServiceMock },
         { provide: ProductService, useValue: productServiceMock },
       ],
     }).compileComponents();
@@ -79,6 +86,7 @@ describe('ProductDialogComponent', () => {
           stockValue: { setValue: (v: number | null) => void };
           variantValue: { setValue: (v: number) => void };
           unitOfMeasure: { setValue: (v: string) => void };
+          taxGroupId: { setValue: (v: number | null) => void };
           autoDiscountId: { setValue: (v: number | null) => void };
           keyFeatures: FormArray<FormControl<string>>;
           images: FormArray<FormControl<string>>;
@@ -98,6 +106,7 @@ describe('ProductDialogComponent', () => {
     component.form.controls.stockValue.setValue(100);
     component.form.controls.variantValue.setValue(250);
     component.form.controls.unitOfMeasure.setValue('g');
+    component.form.controls.taxGroupId.setValue(4);
     component.form.controls.autoDiscountId.setValue(7);
     component.form.controls.keyFeatures.push(new FormControl('ANC', { nonNullable: true }));
     component.form.controls.images.push(
@@ -123,6 +132,7 @@ describe('ProductDialogComponent', () => {
         unitOfMeasure: 'g',
         isMultipleVariant: false,
         variantList: [],
+        taxGroupId: 4,
         autoDiscountId: 7,
         keyFeatures: ['ANC'],
         images: ['https://cdn.example.com/img1.jpg'],
@@ -183,6 +193,9 @@ describe('ProductDialogComponent', () => {
         }),
       ),
     };
+    const taxGroupServiceMock = {
+      getAll: vi.fn().mockReturnValue(of([])),
+    };
 
     await TestBed.configureTestingModule({
       imports: [ProductDialogComponent],
@@ -193,6 +206,7 @@ describe('ProductDialogComponent', () => {
         { provide: SupplierService, useValue: supplierServiceMock },
         { provide: ProductCategoryService, useValue: categoryServiceMock },
         { provide: DiscountService, useValue: discountServiceMock },
+        { provide: TaxGroupService, useValue: taxGroupServiceMock },
         { provide: ProductService, useValue: productServiceMock },
       ],
     }).compileComponents();
@@ -238,6 +252,9 @@ describe('ProductDialogComponent', () => {
       update: vi.fn(),
       getById: vi.fn(),
     };
+    const taxGroupServiceMock = {
+      getAll: vi.fn().mockReturnValue(of([])),
+    };
 
     await TestBed.configureTestingModule({
       imports: [ProductDialogComponent],
@@ -248,6 +265,7 @@ describe('ProductDialogComponent', () => {
         { provide: SupplierService, useValue: supplierServiceMock },
         { provide: ProductCategoryService, useValue: categoryServiceMock },
         { provide: DiscountService, useValue: discountServiceMock },
+        { provide: TaxGroupService, useValue: taxGroupServiceMock },
         { provide: ProductService, useValue: productServiceMock },
       ],
     }).compileComponents();
@@ -283,6 +301,9 @@ describe('ProductDialogComponent', () => {
       update: vi.fn(),
       getById: vi.fn(),
     };
+    const taxGroupServiceMock = {
+      getAll: vi.fn().mockReturnValue(of([])),
+    };
 
     await TestBed.configureTestingModule({
       imports: [ProductDialogComponent],
@@ -293,6 +314,7 @@ describe('ProductDialogComponent', () => {
         { provide: SupplierService, useValue: supplierServiceMock },
         { provide: ProductCategoryService, useValue: categoryServiceMock },
         { provide: DiscountService, useValue: discountServiceMock },
+        { provide: TaxGroupService, useValue: taxGroupServiceMock },
         { provide: ProductService, useValue: productServiceMock },
       ],
     }).compileComponents();
@@ -397,6 +419,7 @@ describe('ProductDialogComponent', () => {
             { variant: '1 kg', price: 140, stockValue: 25 },
             { variant: '5 kg', price: 650, stockValue: 10 },
           ],
+          taxGroupId: 4,
           autoDiscountId: null,
           isReturnEligible: false,
           returnConditions: [],
@@ -404,6 +427,11 @@ describe('ProductDialogComponent', () => {
           exchangeConditions: [],
           isActive: true,
         }),
+      ),
+    };
+    const taxGroupServiceMock = {
+      getAll: vi.fn().mockReturnValue(
+        of([{ id: 4, taxCode: 'GST5', taxName: 'GST 5%', isActive: true }]),
       ),
     };
 
@@ -416,6 +444,7 @@ describe('ProductDialogComponent', () => {
         { provide: SupplierService, useValue: supplierServiceMock },
         { provide: ProductCategoryService, useValue: categoryServiceMock },
         { provide: DiscountService, useValue: discountServiceMock },
+        { provide: TaxGroupService, useValue: taxGroupServiceMock },
         { provide: ProductService, useValue: productServiceMock },
       ],
     }).compileComponents();
@@ -437,6 +466,7 @@ describe('ProductDialogComponent', () => {
         isMultipleVariant: true,
         price: null,
         stockValue: null,
+        taxGroupId: 4,
         variantList: [
           { variant: '1 kg', price: 140, stockValue: 25 },
           { variant: '5 kg', price: 650, stockValue: 10 },

@@ -157,6 +157,17 @@
           </td>
         </ng-container>
 
+        <ng-container matColumnDef="taxGroup">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Tax Group</th>
+          <td mat-cell *matCellDef="let row">
+            @if (resolveTaxGroupName(row); as taxGroupName) {
+              <span class="tax-chip">{{ taxGroupName }}</span>
+            } @else {
+              <span class="muted-dash">—</span>
+            }
+          </td>
+        </ng-container>
+
         <ng-container matColumnDef="autoDiscount">
           <th mat-header-cell *matHeaderCellDef mat-sort-header>Auto Discount</th>
           <td mat-cell *matCellDef="let row">

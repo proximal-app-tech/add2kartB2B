@@ -28,6 +28,8 @@ import { ProductCategory } from '../../product-categories/product-category.model
 import { ProductCategoryService } from '../../product-categories/product-category.service';
 import { Supplier } from '../../suppliers/supplier.model';
 import { SupplierService } from '../../suppliers/supplier.service';
+import { TaxGroup } from '../../tax-groups/tax-group.model';
+import { TaxGroupService } from '../../tax-groups/tax-group.service';
 import {
   Product,
   ProductCreateRequest,
@@ -76,6 +78,7 @@ export class ProductDialogComponent implements OnInit {
   private readonly supplierService = inject(SupplierService);
   private readonly productCategoryService = inject(ProductCategoryService);
   private readonly discountService = inject(DiscountService);
+  private readonly taxGroupService = inject(TaxGroupService);
   private readonly productService = inject(ProductService);
   private readonly notification = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
@@ -94,6 +97,7 @@ export class ProductDialogComponent implements OnInit {
   protected readonly suppliers = signal<readonly Supplier[]>([]);
   protected readonly productCategories = signal<readonly ProductCategory[]>([]);
   protected readonly discounts = signal<readonly Discount[]>([]);
+  protected readonly taxGroups = signal<readonly TaxGroup[]>([]);
 
   private loadedProduct: Product | null = null;
 
@@ -119,6 +123,7 @@ export class ProductDialogComponent implements OnInit {
     unitOfMeasure: ['Nos', [Validators.maxLength(32)]],
     isMultipleVariant: [false],
     variantList: this.fb.array<VariantFormGroup>([], [Validators.required]),
+    taxGroupId: this.fb.control<number | string | null>(null),
     autoDiscountId: this.fb.control<number | string | null>(null),
     keyFeatures: this.fb.array<FormControl<string>>([]),
     images: this.fb.array<FormControl<string>>([]),
@@ -156,6 +161,7 @@ export class ProductDialogComponent implements OnInit {
       ),
       categories: this.productCategoryService.getAll().pipe(catchError(() => of([]))),
       discounts: this.discountService.getAll().pipe(catchError(() => of([]))),
+      taxGroups: this.taxGroupService.getAll().pipe(catchError(() => of([]))),
       product: hasValidId
         ? this.productService.getById(productId)
         : fallbackItem
@@ -167,7 +173,7 @@ export class ProductDialogComponent implements OnInit {
         finalize(() => this.isFetching.set(false)),
       )
       .subscribe({
-        next: ({ suppliers, categories, discounts, product }) => {
+        next: ({ suppliers, categories, discounts, taxGroups, product }) => {
           const resolved = this.mergeWithFallback(product, fallbackItem);
           this.loadedProduct = resolved;
 
@@ -185,6 +191,15 @@ export class ProductDialogComponent implements OnInit {
                 (resolved?.autoDiscountId !== null &&
                   resolved?.autoDiscountId !== undefined &&
                   String(d.id) === String(resolved.autoDiscountId)),
+            ),
+          );
+          this.taxGroups.set(
+            taxGroups.filter(
+              (tg) =>
+                tg.isActive ||
+                (resolved?.taxGroupId !== null &&
+                  resolved?.taxGroupId !== undefined &&
+                  String(tg.id) === String(resolved.taxGroupId)),
             ),
           );
 
@@ -207,6 +222,13 @@ export class ProductDialogComponent implements OnInit {
         ? `₹${discount.discountValue}`
         : `${discount.discountValue}%`;
     return `${discount.discountName} (${valueLabel})`;
+  }
+
+  protected formatTaxGroupLabel(group: TaxGroup): string {
+    if (group.taxCode && group.taxName) {
+      return `${group.taxName} (${group.taxCode})`;
+    }
+    return group.taxName || group.taxCode || `Tax Group #${group.id}`;
   }
 
   protected onMultipleVariantChange(checked: boolean): void {
@@ -290,6 +312,7 @@ export class ProductDialogComponent implements OnInit {
       stockValue,
       isMultipleVariant,
       variantList,
+      taxGroupId: raw.taxGroupId ?? null,
       autoDiscountId: raw.autoDiscountId ?? null,
       isReturnEligible: Boolean(raw.isReturnEligible),
       returnConditions: raw.isReturnEligible
@@ -400,6 +423,7 @@ export class ProductDialogComponent implements OnInit {
         variantValue: product.variantValue ?? 0,
         unitOfMeasure: product.unitOfMeasure || 'Nos',
         isMultipleVariant,
+        taxGroupId: product.taxGroupId ?? null,
         autoDiscountId: product.autoDiscountId ?? null,
         isReturnEligible: Boolean(product.isReturnEligible),
         isExchangeEligible: Boolean(product.isExchangeEligible),

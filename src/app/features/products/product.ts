@@ -37,6 +37,8 @@ import { ProductCategory } from '../product-categories/product-category.model';
 import { ProductCategoryService } from '../product-categories/product-category.service';
 import { Supplier } from '../suppliers/supplier.model';
 import { SupplierService } from '../suppliers/supplier.service';
+import { TaxGroup } from '../tax-groups/tax-group.model';
+import { TaxGroupService } from '../tax-groups/tax-group.service';
 import {
   ProductDialogComponent,
   ProductDialogData,
@@ -76,6 +78,7 @@ export class ProductComponent implements OnInit {
   private readonly supplierService = inject(SupplierService);
   private readonly categoryService = inject(ProductCategoryService);
   private readonly discountService = inject(DiscountService);
+  private readonly taxGroupService = inject(TaxGroupService);
   private readonly dialog = inject(MatDialog);
   private readonly notification = inject(NotificationService);
   private readonly router = inject(Router);
@@ -90,6 +93,7 @@ export class ProductComponent implements OnInit {
     'category',
     'supplier',
     'priceVariant',
+    'taxGroup',
     'autoDiscount',
     'isActive',
     'actions',
@@ -99,6 +103,7 @@ export class ProductComponent implements OnInit {
   protected readonly suppliers = signal<readonly Supplier[]>([]);
   protected readonly categories = signal<readonly ProductCategory[]>([]);
   protected readonly discounts = signal<readonly Discount[]>([]);
+  protected readonly taxGroups = signal<readonly TaxGroup[]>([]);
 
   private readonly supplierMap = computed(
     () => new Map(this.suppliers().map((s) => [String(s.id), s])),
@@ -108,6 +113,9 @@ export class ProductComponent implements OnInit {
   );
   private readonly discountMap = computed(
     () => new Map(this.discounts().map((d) => [String(d.id), d])),
+  );
+  private readonly taxGroupMap = computed(
+    () => new Map(this.taxGroups().map((tg) => [String(tg.id), tg])),
   );
 
   protected readonly isLoading = signal(false);
@@ -128,6 +136,8 @@ export class ProductComponent implements OnInit {
           return this.resolveSupplierName(item).toLowerCase();
         case 'priceVariant':
           return this.resolveSortPrice(item);
+        case 'taxGroup':
+          return (this.resolveTaxGroupName(item) ?? '').toLowerCase();
         case 'autoDiscount':
           return (this.resolveAutoDiscountName(item) ?? '').toLowerCase();
         case 'isActive':
@@ -201,6 +211,7 @@ export class ProductComponent implements OnInit {
       suppliers: this.supplierService.getAll().pipe(catchError(() => of([]))),
       categories: this.categoryService.getAll().pipe(catchError(() => of([]))),
       discounts: this.discountService.getAll().pipe(catchError(() => of([]))),
+      taxGroups: this.taxGroupService.getAll().pipe(catchError(() => of([]))),
       products: this.productService.getAll(),
     })
       .pipe(
@@ -211,10 +222,11 @@ export class ProductComponent implements OnInit {
         }),
       )
       .subscribe({
-        next: ({ suppliers, categories, discounts, products }) => {
+        next: ({ suppliers, categories, discounts, taxGroups, products }) => {
           this.suppliers.set(suppliers);
           this.categories.set(categories);
           this.discounts.set(discounts);
+          this.taxGroups.set(taxGroups);
           this.brokenThumbnails.set(new Set());
           this.dataSource.data = products;
         },
@@ -251,6 +263,26 @@ export class ProductComponent implements OnInit {
       matched?.supplierLegalName ||
       (row.supplierID ? `Supplier #${row.supplierID}` : '—')
     );
+  }
+
+  protected resolveTaxGroupName(row: Product): string | null {
+    if (row.taxGroupName?.trim()) {
+      return row.taxGroupName.trim();
+    }
+    const nested = row.taxGroup?.taxName?.trim() || row.taxGroup?.taxCode?.trim();
+    if (nested) {
+      return nested;
+    }
+    if (row.taxGroupId === null || row.taxGroupId === undefined || row.taxGroupId === '') {
+      return null;
+    }
+    const matched = this.taxGroupMap().get(String(row.taxGroupId));
+    if (matched) {
+      return matched.taxCode && matched.taxName
+        ? `${matched.taxName} (${matched.taxCode})`
+        : matched.taxName || matched.taxCode;
+    }
+    return `Tax Group #${row.taxGroupId}`;
   }
 
   protected resolveAutoDiscountName(row: Product): string | null {

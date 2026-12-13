@@ -40,6 +40,9 @@ type ProductPayload = Partial<Product> & {
   StockValue?: number | null;
   IsMultipleVariant?: boolean;
   VariantList?: ProductVariantPayload[];
+  taxGroupID?: number | string | null;
+  TaxGroupId?: number | string | null;
+  TaxGroupID?: number | string | null;
   AutoDiscountId?: number | string | null;
   IsReturnEligible?: boolean;
   ReturnConditions?: string[];
@@ -90,6 +93,7 @@ export class ProductService extends BaseCrudService<
 
     const supplierObj = item.supplier ?? null;
     const categoryObj = item.productCategory ?? null;
+    const taxGroupObj = item.taxGroup ?? null;
     const discountObj = item.autoDiscount ?? null;
 
     const resolvedSupplierId =
@@ -103,6 +107,15 @@ export class ProductService extends BaseCrudService<
 
     const resolvedCategoryId =
       item.productCategoryId ?? item.ProductCategoryId ?? categoryObj?.id ?? '';
+
+    const resolvedTaxGroupId =
+      item.taxGroupId ??
+      item.taxGroupID ??
+      item.TaxGroupId ??
+      item.TaxGroupID ??
+      taxGroupObj?.id ??
+      taxGroupObj?.taxGroupId ??
+      null;
 
     const resolvedDiscountId =
       item.autoDiscountId ?? item.AutoDiscountId ?? discountObj?.id ?? null;
@@ -142,6 +155,8 @@ export class ProductService extends BaseCrudService<
           : Math.trunc(Number(rawStockValue)),
       isMultipleVariant,
       variantList,
+      taxGroupId:
+        resolvedTaxGroupId === '' || resolvedTaxGroupId === undefined ? null : resolvedTaxGroupId,
       autoDiscountId:
         resolvedDiscountId === '' || resolvedDiscountId === undefined ? null : resolvedDiscountId,
       isReturnEligible: Boolean(item.isReturnEligible ?? item.IsReturnEligible ?? false),
@@ -160,9 +175,12 @@ export class ProductService extends BaseCrudService<
         supplierObj?.supplierName ??
         supplierObj?.name,
       productCategoryName: item.productCategoryName ?? categoryObj?.name,
+      taxGroupName:
+        item.taxGroupName ?? (taxGroupObj ? taxGroupObj.taxName || taxGroupObj.taxCode : undefined),
       autoDiscountName: item.autoDiscountName ?? discountObj?.discountName,
       supplier: supplierObj,
       productCategory: categoryObj,
+      taxGroup: taxGroupObj,
       autoDiscount: discountObj,
     };
   }
