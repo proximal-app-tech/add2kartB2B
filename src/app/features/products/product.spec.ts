@@ -106,7 +106,13 @@ describe('ProductComponent', () => {
           productVideos: [],
           variantValue: 800,
           unitOfMeasure: 'g',
-          price: 120,
+          price: null,
+          stockValue: null,
+          isMultipleVariant: true,
+          variantList: [
+            { variant: 'Black - TKL', price: 120, stockValue: 15 },
+            { variant: 'White - Full', price: 150, stockValue: 8 },
+          ],
           autoDiscountId: null,
           isReturnEligible: false,
           returnConditions: [],
@@ -123,6 +129,9 @@ describe('ProductComponent', () => {
     expect(rows[0].textContent).toContain('Audio');
     expect(rows[0].textContent).toContain('Apex Wholesale');
     expect(rows[0].textContent).toContain('NEW10%');
+    expect(rows[1].textContent).toContain('120.00');
+    expect(rows[1].textContent).toContain('150.00');
+    expect(rows[1].textContent).toContain('2 variants');
 
     const searchInput = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
     searchInput.value = 'SNY-XM5';

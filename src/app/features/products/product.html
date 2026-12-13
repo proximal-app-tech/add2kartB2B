@@ -139,7 +139,17 @@
           <th mat-header-cell *matHeaderCellDef mat-sort-header>Price &amp; Variant</th>
           <td mat-cell *matCellDef="let row">
             <div class="price-variant">
-              <span class="price-text">₹{{ row.price | number: '1.2-2' }}</span>
+              @if (formatPriceRange(row); as priceRange) {
+                @if (priceRange.min === priceRange.max) {
+                  <span class="price-text">₹{{ priceRange.min | number: '1.2-2' }}</span>
+                } @else {
+                  <span class="price-text">
+                    ₹{{ priceRange.min | number: '1.2-2' }} – ₹{{ priceRange.max | number: '1.2-2' }}
+                  </span>
+                }
+              } @else {
+                <span class="muted-dash">—</span>
+              }
               @if (formatVariant(row); as variant) {
                 <span class="variant-text">{{ variant }}</span>
               }

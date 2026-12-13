@@ -127,7 +127,7 @@ export class ProductComponent implements OnInit {
         case 'supplier':
           return this.resolveSupplierName(item).toLowerCase();
         case 'priceVariant':
-          return item.price;
+          return this.resolveSortPrice(item);
         case 'autoDiscount':
           return (this.resolveAutoDiscountName(item) ?? '').toLowerCase();
         case 'isActive':
@@ -269,11 +269,49 @@ export class ProductComponent implements OnInit {
     );
   }
 
-  protected formatVariant(row: Product): string {
-    if (!row.variantValue && !row.unitOfMeasure) {
-      return '';
+  protected resolveSortPrice(row: Product): number {
+    const range = this.formatPriceRange(row);
+    return range ? range.min : 0;
+  }
+
+  protected formatPriceRange(row: Product): { min: number; max: number } | null {
+    if (row.isMultipleVariant && row.variantList?.length) {
+      const prices = row.variantList.map((v) => v.price);
+      return {
+        min: Math.min(...prices),
+        max: Math.max(...prices),
+      };
     }
-    return `${row.variantValue ?? ''} ${row.unitOfMeasure ?? ''}`.trim();
+
+    if (row.price !== null && row.price !== undefined) {
+      return { min: row.price, max: row.price };
+    }
+
+    return null;
+  }
+
+  protected formatVariant(row: Product): string {
+    if (row.isMultipleVariant && row.variantList?.length) {
+      const count = row.variantList.length;
+      const labels = row.variantList.map((v) => v.variant).filter((v) => v.length > 0);
+      const preview = labels.slice(0, 2).join(', ');
+      const suffix = labels.length > 2 ? ', …' : '';
+      return preview
+        ? `${count} ${count === 1 ? 'variant' : 'variants'} (${preview}${suffix})`
+        : `${count} ${count === 1 ? 'variant' : 'variants'}`;
+    }
+
+    const parts: string[] = [];
+    if (row.variantValue || row.unitOfMeasure) {
+      const unitPart = `${row.variantValue ?? ''} ${row.unitOfMeasure ?? ''}`.trim();
+      if (unitPart) {
+        parts.push(unitPart);
+      }
+    }
+    if (row.stockValue !== null && row.stockValue !== undefined) {
+      parts.push(`Stock: ${row.stockValue}`);
+    }
+    return parts.join(' · ');
   }
 
   protected getPrimaryImage(row: Product): string | null {

@@ -169,24 +169,201 @@
 
           <mat-tab label="Pricing, Variant & Auto-Discount">
             <div class="tab-panel">
+              <div class="toggle-row">
+                <div class="toggle-copy">
+                  <span class="toggle-label">Multiple Variants</span>
+                  <span class="toggle-hint">
+                    Enable to add a list of variants with individual pricing and stock quantities
+                  </span>
+                </div>
+                <mat-slide-toggle
+                  formControlName="isMultipleVariant"
+                  color="primary"
+                  aria-label="Multiple variants"
+                  (change)="onMultipleVariantChange($event.checked)"
+                />
+              </div>
+
+              @if (!form.controls.isMultipleVariant.value) {
+                <div class="three-col-row">
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Price</mat-label>
+                    <span matTextPrefix>₹&nbsp;</span>
+                    <input
+                      matInput
+                      type="number"
+                      formControlName="price"
+                      min="0"
+                      step="0.01"
+                      placeholder="e.g., 349.99"
+                      required
+                    />
+                    @if (form.controls.price.hasError('required')) {
+                      <mat-error>Price is required.</mat-error>
+                    } @else if (form.controls.price.hasError('min')) {
+                      <mat-error>Price must be 0 or greater.</mat-error>
+                    }
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Stock Value</mat-label>
+                    <input
+                      matInput
+                      type="number"
+                      formControlName="stockValue"
+                      min="0"
+                      step="1"
+                      placeholder="e.g., 100"
+                    />
+                    @if (form.controls.stockValue.hasError('min')) {
+                      <mat-error>Stock value must be 0 or greater.</mat-error>
+                    } @else if (form.controls.stockValue.hasError('pattern')) {
+                      <mat-error>Stock value must be a whole number.</mat-error>
+                    }
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Variant Value</mat-label>
+                    <input
+                      matInput
+                      type="number"
+                      formControlName="variantValue"
+                      min="0"
+                      step="any"
+                      placeholder="e.g., 250"
+                    />
+                    @if (form.controls.variantValue.hasError('min')) {
+                      <mat-error>Variant value must be 0 or greater.</mat-error>
+                    }
+                  </mat-form-field>
+                </div>
+              } @else {
+                <div class="variants-section" formArrayName="variantList">
+                  <div class="variants-header">
+                    <div class="variants-copy">
+                      <h3 class="variants-title">Variant List</h3>
+                      <p class="variants-subtitle">
+                        Specify each variant label, price, and available stock count
+                      </p>
+                    </div>
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      class="add-variant-btn"
+                      (click)="addVariant()"
+                    >
+                      <mat-icon aria-hidden="true">add</mat-icon>
+                      <span>Add Variant</span>
+                    </button>
+                  </div>
+
+                  @if (form.controls.variantList.controls.length === 0) {
+                    <div
+                      class="variants-empty"
+                      [class.variants-empty-error]="
+                        form.controls.variantList.touched &&
+                        form.controls.variantList.hasError('required')
+                      "
+                    >
+                      @if (
+                        form.controls.variantList.touched &&
+                        form.controls.variantList.hasError('required')
+                      ) {
+                        At least one variant is required when Multiple Variants is enabled.
+                      } @else {
+                        No variants added yet. Click "Add Variant" to create one.
+                      }
+                    </div>
+                  } @else {
+                    <div class="variants-rows">
+                      @for (variantGroup of form.controls.variantList.controls; track $index) {
+                        <div class="variant-row" [formGroup]="variantGroup">
+                          <mat-form-field appearance="outline" class="variant-name-field">
+                            <mat-label>Variant</mat-label>
+                            <input
+                              matInput
+                              type="text"
+                              formControlName="variant"
+                              placeholder="e.g., 500 g or Red - XL"
+                              required
+                            />
+                            @if (variantGroup.controls.variant.hasError('required')) {
+                              <mat-error>Variant is required.</mat-error>
+                            }
+                          </mat-form-field>
+
+                          <mat-form-field appearance="outline" class="variant-num-field">
+                            <mat-label>Price</mat-label>
+                            <span matTextPrefix>₹&nbsp;</span>
+                            <input
+                              matInput
+                              type="number"
+                              formControlName="price"
+                              min="0"
+                              step="0.01"
+                              placeholder="e.g., 349.99"
+                              required
+                            />
+                            @if (variantGroup.controls.price.hasError('required')) {
+                              <mat-error>Price is required.</mat-error>
+                            } @else if (variantGroup.controls.price.hasError('min')) {
+                              <mat-error>Must be 0 or greater.</mat-error>
+                            }
+                          </mat-form-field>
+
+                          <mat-form-field appearance="outline" class="variant-num-field">
+                            <mat-label>Stock Value</mat-label>
+                            <input
+                              matInput
+                              type="number"
+                              formControlName="stockValue"
+                              min="0"
+                              step="1"
+                              placeholder="e.g., 50"
+                              required
+                            />
+                            @if (variantGroup.controls.stockValue.hasError('required')) {
+                              <mat-error>Stock is required.</mat-error>
+                            } @else if (variantGroup.controls.stockValue.hasError('min')) {
+                              <mat-error>Must be 0 or greater.</mat-error>
+                            } @else if (variantGroup.controls.stockValue.hasError('pattern')) {
+                              <mat-error>Must be a whole number.</mat-error>
+                            }
+                          </mat-form-field>
+
+                          <button
+                            mat-icon-button
+                            type="button"
+                            color="warn"
+                            class="remove-variant-btn"
+                            matTooltip="Remove variant"
+                            [attr.aria-label]="'Remove variant ' + ($index + 1)"
+                            (click)="removeVariant($index)"
+                          >
+                            <mat-icon>delete_outline</mat-icon>
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+
               <div class="two-col-row">
                 <mat-form-field appearance="outline" class="full-width">
-                  <mat-label>Price</mat-label>
-                  <span matTextPrefix>₹&nbsp;</span>
+                  <mat-label>Unit of Measure</mat-label>
                   <input
                     matInput
-                    type="number"
-                    formControlName="price"
-                    min="0"
-                    step="0.01"
-                    placeholder="e.g., 349.99"
-                    required
+                    type="text"
+                    formControlName="unitOfMeasure"
+                    [matAutocomplete]="unitAuto"
+                    placeholder="e.g., Nos, g, kg, ml, pcs"
                   />
-                  @if (form.controls.price.hasError('required')) {
-                    <mat-error>Price is required.</mat-error>
-                  } @else if (form.controls.price.hasError('min')) {
-                    <mat-error>Price must be 0 or greater.</mat-error>
-                  }
+                  <mat-autocomplete #unitAuto="matAutocomplete">
+                    @for (unit of unitSuggestions; track unit) {
+                      <mat-option [value]="unit">{{ unit }}</mat-option>
+                    }
+                  </mat-autocomplete>
                 </mat-form-field>
 
                 <mat-form-field appearance="outline" class="full-width">
@@ -199,39 +376,6 @@
                       </mat-option>
                     }
                   </mat-select>
-                </mat-form-field>
-              </div>
-
-              <div class="two-col-row">
-                <mat-form-field appearance="outline" class="full-width">
-                  <mat-label>Variant Value</mat-label>
-                  <input
-                    matInput
-                    type="number"
-                    formControlName="variantValue"
-                    min="0"
-                    step="any"
-                    placeholder="e.g., 250"
-                  />
-                  @if (form.controls.variantValue.hasError('min')) {
-                    <mat-error>Variant value must be 0 or greater.</mat-error>
-                  }
-                </mat-form-field>
-
-                <mat-form-field appearance="outline" class="full-width">
-                  <mat-label>Unit of Measure</mat-label>
-                  <input
-                    matInput
-                    type="text"
-                    formControlName="unitOfMeasure"
-                    [matAutocomplete]="unitAuto"
-                    placeholder="e.g., g, kg, ml, pcs"
-                  />
-                  <mat-autocomplete #unitAuto="matAutocomplete">
-                    @for (unit of unitSuggestions; track unit) {
-                      <mat-option [value]="unit">{{ unit }}</mat-option>
-                    }
-                  </mat-autocomplete>
                 </mat-form-field>
               </div>
             </div>

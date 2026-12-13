@@ -43,6 +43,9 @@ describe('ProductService', () => {
         variantValue: 250,
         unitOfMeasure: 'g',
         price: 349.99,
+        stockValue: 50,
+        isMultipleVariant: false,
+        variantList: [],
         autoDiscountId: null,
         isReturnEligible: true,
         returnConditions: ['Condition 1'],
@@ -79,6 +82,9 @@ describe('ProductService', () => {
         variantValue: 250,
         unitOfMeasure: 'g',
         price: 349.99,
+        stockValue: 50,
+        isMultipleVariant: false,
+        variantList: [],
         autoDiscountId: null,
         isReturnEligible: true,
         returnConditions: ['Condition 1'],
@@ -105,6 +111,9 @@ describe('ProductService', () => {
         variantValue: 250,
         unitOfMeasure: 'g',
         price: 329.99,
+        stockValue: 25,
+        isMultipleVariant: false,
+        variantList: [],
         autoDiscountId: null,
         isReturnEligible: false,
         returnConditions: [],
@@ -121,5 +130,47 @@ describe('ProductService', () => {
     const deleteReq = httpMock.expectOne(`${environment.apiBaseUrl}/product/10`);
     expect(deleteReq.request.method).toBe('DELETE');
     deleteReq.flush({ statusCode: 200, message: 'Deleted', response: null });
+  });
+
+  it('normalizes PascalCase multi-variant product responses', () => {
+    let fetched: unknown;
+    service.getById(22).subscribe((res) => {
+      fetched = res;
+    });
+
+    const req = httpMock.expectOne(`${environment.apiBaseUrl}/product/22`);
+    req.flush({
+      statusCode: 200,
+      message: 'OK',
+      response: {
+        ProductId: 22,
+        SupplierID: 1,
+        ProductName: 'Organic Rice',
+        Sku: 'RICE-01',
+        BrandName: 'NaturePure',
+        ProductCategoryId: 2,
+        UnitOfMeasure: 'kg',
+        Price: null,
+        StockValue: null,
+        IsMultipleVariant: true,
+        VariantList: [
+          { Variant: '1 kg', Price: 120, StockValue: 40 },
+          { Variant: '5 kg', Price: 550, StockValue: 15 },
+        ],
+        IsActive: true,
+      },
+    });
+
+    expect(fetched).toMatchObject({
+      id: 22,
+      price: null,
+      stockValue: null,
+      unitOfMeasure: 'kg',
+      isMultipleVariant: true,
+      variantList: [
+        { variant: '1 kg', price: 120, stockValue: 40 },
+        { variant: '5 kg', price: 550, stockValue: 15 },
+      ],
+    });
   });
 });

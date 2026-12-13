@@ -1,7 +1,18 @@
 import { Service } from '@angular/core';
 import { Observable, map, throwError } from 'rxjs';
 import { BaseCrudService } from '../../core/services/base-crud.service';
-import { Product, ProductCreateRequest, ProductUpdateRequest } from './product.model';
+import {
+  Product,
+  ProductCreateRequest,
+  ProductUpdateRequest,
+  ProductVariant,
+} from './product.model';
+
+type ProductVariantPayload = Partial<ProductVariant> & {
+  Variant?: string;
+  Price?: number;
+  StockValue?: number;
+};
 
 type ProductPayload = Partial<Product> & {
   Id?: number | string;
@@ -25,7 +36,10 @@ type ProductPayload = Partial<Product> & {
   ProductVideos?: string[];
   VariantValue?: number;
   UnitOfMeasure?: string;
-  Price?: number;
+  Price?: number | null;
+  StockValue?: number | null;
+  IsMultipleVariant?: boolean;
+  VariantList?: ProductVariantPayload[];
   AutoDiscountId?: number | string | null;
   IsReturnEligible?: boolean;
   ReturnConditions?: string[];
@@ -93,6 +107,14 @@ export class ProductService extends BaseCrudService<
     const resolvedDiscountId =
       item.autoDiscountId ?? item.AutoDiscountId ?? discountObj?.id ?? null;
 
+    const isMultipleVariant = this.normalizeBoolean(
+      item.isMultipleVariant ?? item.IsMultipleVariant,
+      false,
+    );
+    const variantList = this.normalizeVariantList(item.variantList ?? item.VariantList);
+    const rawPrice = item.price ?? item.Price;
+    const rawStockValue = item.stockValue ?? item.StockValue;
+
     return {
       id: resolvedId,
       supplierID: resolvedSupplierId,
@@ -107,8 +129,19 @@ export class ProductService extends BaseCrudService<
       images: this.normalizeStringList(item.images ?? item.Images),
       productVideos: this.normalizeStringList(item.productVideos ?? item.ProductVideos),
       variantValue: Number(item.variantValue ?? item.VariantValue ?? 0),
-      unitOfMeasure: item.unitOfMeasure ?? item.UnitOfMeasure ?? '',
-      price: Number(item.price ?? item.Price ?? 0),
+      unitOfMeasure: item.unitOfMeasure ?? item.UnitOfMeasure ?? 'Nos',
+      price:
+        rawPrice === null || rawPrice === undefined
+          ? isMultipleVariant
+            ? null
+            : 0
+          : Number(rawPrice),
+      stockValue:
+        rawStockValue === null || rawStockValue === undefined
+          ? null
+          : Math.trunc(Number(rawStockValue)),
+      isMultipleVariant,
+      variantList,
       autoDiscountId:
         resolvedDiscountId === '' || resolvedDiscountId === undefined ? null : resolvedDiscountId,
       isReturnEligible: Boolean(item.isReturnEligible ?? item.IsReturnEligible ?? false),
@@ -139,6 +172,20 @@ export class ProductService extends BaseCrudService<
       return [];
     }
     return values.map((v) => String(v ?? '').trim()).filter((v) => v.length > 0);
+  }
+
+  private normalizeVariantList(values: unknown): ProductVariant[] {
+    if (!Array.isArray(values)) {
+      return [];
+    }
+    return values
+      .filter((entry): entry is ProductVariantPayload => Boolean(entry) && typeof entry === 'object')
+      .map((entry) => ({
+        variant: String(entry.variant ?? entry.Variant ?? '').trim(),
+        price: Number(entry.price ?? entry.Price ?? 0),
+        stockValue: Math.trunc(Number(entry.stockValue ?? entry.StockValue ?? 0)),
+      }))
+      .filter((entry) => entry.variant.length > 0);
   }
 
   private normalizeBoolean(value: unknown, fallback: boolean): boolean {

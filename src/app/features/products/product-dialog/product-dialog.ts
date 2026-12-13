@@ -1,6 +1,13 @@
 import { DestroyRef, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormArray, FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormArray,
+  FormControl,
+  FormGroup,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -11,6 +18,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTabsModule } from '@angular/material/tabs';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { NotificationService } from '../../../core/services/notification.service';
 import { StringListEditorComponent } from '../../../shared/components/string-list-editor/string-list-editor';
@@ -20,13 +28,24 @@ import { ProductCategory } from '../../product-categories/product-category.model
 import { ProductCategoryService } from '../../product-categories/product-category.service';
 import { Supplier } from '../../suppliers/supplier.model';
 import { SupplierService } from '../../suppliers/supplier.service';
-import { Product, ProductCreateRequest, ProductUpdateRequest } from '../product.model';
+import {
+  Product,
+  ProductCreateRequest,
+  ProductUpdateRequest,
+  ProductVariant,
+} from '../product.model';
 import { ProductService } from '../product.service';
 
 export interface ProductDialogData {
   id?: number | string;
   item?: Product;
 }
+
+type VariantFormGroup = FormGroup<{
+  variant: FormControl<string>;
+  price: FormControl<number | null>;
+  stockValue: FormControl<number | null>;
+}>;
 
 @Component({
   selector: 'app-product-dialog',
@@ -43,6 +62,7 @@ export interface ProductDialogData {
     MatSelectModule,
     MatSlideToggleModule,
     MatTabsModule,
+    MatTooltipModule,
   ],
   templateUrl: './product-dialog.html',
   styleUrl: './product-dialog.css',
@@ -60,7 +80,7 @@ export class ProductDialogComponent implements OnInit {
   private readonly notification = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly unitSuggestions = ['g', 'kg', 'ml', 'L', 'pcs', 'pack', 'box'] as const;
+  protected readonly unitSuggestions = ['Nos', 'g', 'kg', 'ml', 'L', 'pcs', 'pack', 'box'] as const;
 
   protected readonly isEditMode = computed(() => {
     const id = this.data?.id;
@@ -91,8 +111,14 @@ export class ProductDialogComponent implements OnInit {
     longDescription: ['', [Validators.maxLength(4000)]],
     isActive: [true],
     price: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
+    stockValue: this.fb.control<number | null>(null, [
+      Validators.min(0),
+      Validators.pattern(/^\d+$/),
+    ]),
     variantValue: this.fb.control<number | null>(0, [Validators.min(0)]),
-    unitOfMeasure: ['', [Validators.maxLength(32)]],
+    unitOfMeasure: ['Nos', [Validators.maxLength(32)]],
+    isMultipleVariant: [false],
+    variantList: this.fb.array<VariantFormGroup>([], [Validators.required]),
     autoDiscountId: this.fb.control<number | string | null>(null),
     keyFeatures: this.fb.array<FormControl<string>>([]),
     images: this.fb.array<FormControl<string>>([]),
@@ -102,6 +128,15 @@ export class ProductDialogComponent implements OnInit {
     isExchangeEligible: [false],
     exchangeConditions: this.fb.array<FormControl<string>>([]),
   });
+
+  constructor() {
+    this.syncVariantMode(false);
+    this.form.controls.isMultipleVariant.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((isMultiple) => {
+        this.syncVariantMode(isMultiple);
+      });
+  }
 
   ngOnInit(): void {
     const productId = this.data?.id;
@@ -174,6 +209,20 @@ export class ProductDialogComponent implements OnInit {
     return `${discount.discountName} (${valueLabel})`;
   }
 
+  protected onMultipleVariantChange(checked: boolean): void {
+    if (checked && this.form.controls.variantList.length === 0) {
+      this.addVariant();
+    }
+  }
+
+  protected addVariant(initial?: Partial<ProductVariant>): void {
+    this.form.controls.variantList.push(this.createVariantGroup(initial));
+  }
+
+  protected removeVariant(index: number): void {
+    this.form.controls.variantList.removeAt(index);
+  }
+
   protected onCancel(): void {
     this.dialogRef.close(false);
   }
@@ -191,11 +240,37 @@ export class ProductDialogComponent implements OnInit {
     }
 
     const raw = this.form.getRawValue();
-    if (raw.supplierID === null || raw.productCategoryId === null || raw.price === null) {
+    const isMultipleVariant = Boolean(raw.isMultipleVariant);
+
+    if (
+      raw.supplierID === null ||
+      raw.productCategoryId === null ||
+      (!isMultipleVariant && raw.price === null)
+    ) {
       this.form.markAllAsTouched();
       this.focusFirstInvalidTab();
       return;
     }
+
+    const variantList: ProductVariant[] = isMultipleVariant
+      ? this.form.controls.variantList.controls.map((group) => {
+          const val = group.getRawValue();
+          return {
+            variant: val.variant.trim(),
+            price: Number(val.price ?? 0),
+            stockValue: Math.trunc(Number(val.stockValue ?? 0)),
+          };
+        })
+      : [];
+
+    const rawStockValue: unknown = raw.stockValue;
+    const stockValue =
+      !isMultipleVariant &&
+      rawStockValue !== null &&
+      rawStockValue !== undefined &&
+      rawStockValue !== ''
+        ? Math.trunc(Number(rawStockValue))
+        : null;
 
     const basePayload: ProductCreateRequest = {
       supplierID: raw.supplierID,
@@ -209,9 +284,12 @@ export class ProductDialogComponent implements OnInit {
       keyFeatures: this.extractStrings(this.form.controls.keyFeatures),
       images: this.extractStrings(this.form.controls.images),
       productVideos: this.extractStrings(this.form.controls.productVideos),
-      variantValue: Number(raw.variantValue ?? 0),
-      unitOfMeasure: raw.unitOfMeasure.trim(),
-      price: Number(raw.price),
+      variantValue: isMultipleVariant ? 0 : Number(raw.variantValue ?? 0),
+      unitOfMeasure: raw.unitOfMeasure.trim() || 'Nos',
+      price: isMultipleVariant ? null : Number(raw.price),
+      stockValue,
+      isMultipleVariant,
+      variantList,
       autoDiscountId: raw.autoDiscountId ?? null,
       isReturnEligible: Boolean(raw.isReturnEligible),
       returnConditions: raw.isReturnEligible
@@ -302,29 +380,77 @@ export class ProductDialogComponent implements OnInit {
   }
 
   private patchProductForm(product: Product): void {
-    this.form.patchValue({
-      productName: product.productName,
-      sku: product.sku,
-      globalIdentifier: product.globalIdentifier ?? '',
-      brandName: product.brandName,
-      supplierID: product.supplierID !== '' ? product.supplierID : null,
-      productCategoryId: product.productCategoryId !== '' ? product.productCategoryId : null,
-      shortDescription: product.shortDescription ?? '',
-      longDescription: product.longDescription ?? '',
-      isActive: product.isActive ?? true,
-      price: product.price ?? 0,
-      variantValue: product.variantValue ?? 0,
-      unitOfMeasure: product.unitOfMeasure ?? '',
-      autoDiscountId: product.autoDiscountId ?? null,
-      isReturnEligible: Boolean(product.isReturnEligible),
-      isExchangeEligible: Boolean(product.isExchangeEligible),
-    });
+    const isMultipleVariant = Boolean(product.isMultipleVariant);
+
+    this.replaceVariantFormArray(product.variantList ?? []);
+
+    this.form.patchValue(
+      {
+        productName: product.productName,
+        sku: product.sku,
+        globalIdentifier: product.globalIdentifier ?? '',
+        brandName: product.brandName,
+        supplierID: product.supplierID !== '' ? product.supplierID : null,
+        productCategoryId: product.productCategoryId !== '' ? product.productCategoryId : null,
+        shortDescription: product.shortDescription ?? '',
+        longDescription: product.longDescription ?? '',
+        isActive: product.isActive ?? true,
+        price: product.price ?? (isMultipleVariant ? null : 0),
+        stockValue: product.stockValue ?? null,
+        variantValue: product.variantValue ?? 0,
+        unitOfMeasure: product.unitOfMeasure || 'Nos',
+        isMultipleVariant,
+        autoDiscountId: product.autoDiscountId ?? null,
+        isReturnEligible: Boolean(product.isReturnEligible),
+        isExchangeEligible: Boolean(product.isExchangeEligible),
+      },
+      { emitEvent: false },
+    );
+
+    this.syncVariantMode(isMultipleVariant);
 
     this.replaceFormArray(this.form.controls.keyFeatures, product.keyFeatures);
     this.replaceFormArray(this.form.controls.images, product.images);
     this.replaceFormArray(this.form.controls.productVideos, product.productVideos);
     this.replaceFormArray(this.form.controls.returnConditions, product.returnConditions);
     this.replaceFormArray(this.form.controls.exchangeConditions, product.exchangeConditions);
+  }
+
+  private createVariantGroup(initial?: Partial<ProductVariant>): VariantFormGroup {
+    return this.fb.group({
+      variant: [initial?.variant ?? '', [Validators.required, Validators.maxLength(100)]],
+      price: this.fb.control<number | null>(initial?.price ?? null, [
+        Validators.required,
+        Validators.min(0),
+      ]),
+      stockValue: this.fb.control<number | null>(initial?.stockValue ?? null, [
+        Validators.required,
+        Validators.min(0),
+        Validators.pattern(/^\d+$/),
+      ]),
+    });
+  }
+
+  private replaceVariantFormArray(variants: readonly ProductVariant[]): void {
+    this.form.controls.variantList.clear();
+    for (const variant of variants) {
+      this.form.controls.variantList.push(this.createVariantGroup(variant));
+    }
+  }
+
+  private syncVariantMode(isMultiple: boolean): void {
+    if (isMultiple) {
+      this.form.controls.price.disable({ emitEvent: false });
+      this.form.controls.stockValue.disable({ emitEvent: false });
+      this.form.controls.variantValue.disable({ emitEvent: false });
+      this.form.controls.variantList.enable({ emitEvent: false });
+    } else {
+      this.form.controls.price.enable({ emitEvent: false });
+      this.form.controls.stockValue.enable({ emitEvent: false });
+      this.form.controls.variantValue.enable({ emitEvent: false });
+      this.form.controls.variantList.disable({ emitEvent: false });
+    }
+    this.form.controls.variantList.updateValueAndValidity({ emitEvent: false });
   }
 
   private replaceFormArray(target: FormArray<FormControl<string>>, values: readonly string[]): void {
@@ -355,8 +481,10 @@ export class ProductDialogComponent implements OnInit {
 
     const tab1Controls = [
       this.form.controls.price,
+      this.form.controls.stockValue,
       this.form.controls.variantValue,
       this.form.controls.unitOfMeasure,
+      this.form.controls.variantList,
     ];
     if (tab1Controls.some((ctrl) => ctrl.invalid)) {
       this.selectedTabIndex.set(1);

@@ -76,6 +76,7 @@ describe('ProductDialogComponent', () => {
           supplierID: { setValue: (v: number) => void };
           productCategoryId: { setValue: (v: number) => void };
           price: { setValue: (v: number) => void };
+          stockValue: { setValue: (v: number | null) => void };
           variantValue: { setValue: (v: number) => void };
           unitOfMeasure: { setValue: (v: string) => void };
           autoDiscountId: { setValue: (v: number | null) => void };
@@ -94,6 +95,7 @@ describe('ProductDialogComponent', () => {
     component.form.controls.supplierID.setValue(1);
     component.form.controls.productCategoryId.setValue(3);
     component.form.controls.price.setValue(349.99);
+    component.form.controls.stockValue.setValue(100);
     component.form.controls.variantValue.setValue(250);
     component.form.controls.unitOfMeasure.setValue('g');
     component.form.controls.autoDiscountId.setValue(7);
@@ -116,8 +118,11 @@ describe('ProductDialogComponent', () => {
         brandName: 'Sony',
         productCategoryId: 3,
         price: 349.99,
+        stockValue: 100,
         variantValue: 250,
         unitOfMeasure: 'g',
+        isMultipleVariant: false,
+        variantList: [],
         autoDiscountId: 7,
         keyFeatures: ['ANC'],
         images: ['https://cdn.example.com/img1.jpg'],
@@ -254,5 +259,191 @@ describe('ProductDialogComponent', () => {
       suppliers: () => { id: number | string }[];
     };
     expect(component.suppliers().map((s) => s.id)).toEqual([1, 2]);
+  });
+
+  it('submits variantList and clears single price/stock when isMultipleVariant is true', async () => {
+    const dialogRefMock = { close: vi.fn() };
+    const supplierServiceMock = {
+      getAll: vi.fn().mockReturnValue(
+        of([{ id: 1, supplierLegalName: 'Apex Wholesale LLP', tradingName: 'Apex Wholesale' }]),
+      ),
+    };
+    const categoryServiceMock = {
+      getAll: vi.fn().mockReturnValue(
+        of([{ id: 3, subcategoryId: 2, name: 'Groceries', slug: 'groceries', description: '', isActive: true }]),
+      ),
+    };
+    const discountServiceMock = {
+      getAll: vi.fn().mockReturnValue(of([])),
+    };
+    const productServiceMock = {
+      create: vi.fn().mockReturnValue(
+        of({ statusCode: 201, message: 'Successfully created', response: null }),
+      ),
+      update: vi.fn(),
+      getById: vi.fn(),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [ProductDialogComponent],
+      providers: [
+        provideHttpClient(),
+        { provide: MatDialogRef, useValue: dialogRefMock },
+        { provide: MAT_DIALOG_DATA, useValue: {} },
+        { provide: SupplierService, useValue: supplierServiceMock },
+        { provide: ProductCategoryService, useValue: categoryServiceMock },
+        { provide: DiscountService, useValue: discountServiceMock },
+        { provide: ProductService, useValue: productServiceMock },
+      ],
+    }).compileComponents();
+
+    const notification = TestBed.inject(NotificationService);
+    const errorSpy = vi.spyOn(notification, 'showError').mockImplementation(() => undefined);
+
+    const fixture = TestBed.createComponent(ProductDialogComponent);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance as unknown as {
+      form: {
+        controls: {
+          productName: { setValue: (v: string) => void };
+          sku: { setValue: (v: string) => void };
+          brandName: { setValue: (v: string) => void };
+          supplierID: { setValue: (v: number) => void };
+          productCategoryId: { setValue: (v: number) => void };
+          unitOfMeasure: { setValue: (v: string) => void };
+          isMultipleVariant: { setValue: (v: boolean) => void };
+        };
+      };
+      addVariant: (initial?: { variant?: string; price?: number; stockValue?: number }) => void;
+      onSubmit: () => void;
+    };
+
+    component.form.controls.productName.setValue('Basmati Rice');
+    component.form.controls.sku.setValue('RICE-BSM');
+    component.form.controls.brandName.setValue('Royal');
+    component.form.controls.supplierID.setValue(1);
+    component.form.controls.productCategoryId.setValue(3);
+    component.form.controls.unitOfMeasure.setValue('kg');
+    component.form.controls.isMultipleVariant.setValue(true);
+
+    // Submitting with no variants should fail validation
+    component.onSubmit();
+    expect(productServiceMock.create).not.toHaveBeenCalled();
+    expect(errorSpy).toHaveBeenCalled();
+
+    // Add variants and submit
+    component.addVariant({ variant: '1 kg', price: 140, stockValue: 25 });
+    component.addVariant({ variant: '5 kg', price: 650, stockValue: 10 });
+    component.onSubmit();
+
+    expect(productServiceMock.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        productName: 'Basmati Rice',
+        unitOfMeasure: 'kg',
+        price: null,
+        stockValue: null,
+        variantValue: 0,
+        isMultipleVariant: true,
+        variantList: [
+          { variant: '1 kg', price: 140, stockValue: 25 },
+          { variant: '5 kg', price: 650, stockValue: 10 },
+        ],
+      }),
+    );
+    expect(dialogRefMock.close).toHaveBeenCalledWith(true);
+  });
+
+  it('loads and updates an existing multi-variant product in Edit mode', async () => {
+    const dialogRefMock = { close: vi.fn() };
+    const supplierServiceMock = {
+      getAll: vi.fn().mockReturnValue(
+        of([{ id: 1, supplierLegalName: 'Apex Wholesale LLP', tradingName: 'Apex Wholesale' }]),
+      ),
+    };
+    const categoryServiceMock = {
+      getAll: vi.fn().mockReturnValue(
+        of([{ id: 3, subcategoryId: 2, name: 'Groceries', slug: 'groceries', description: '', isActive: true }]),
+      ),
+    };
+    const discountServiceMock = {
+      getAll: vi.fn().mockReturnValue(of([])),
+    };
+    const productServiceMock = {
+      create: vi.fn(),
+      update: vi.fn().mockReturnValue(
+        of({ statusCode: 200, message: 'Product updated', response: null }),
+      ),
+      getById: vi.fn().mockReturnValue(
+        of({
+          id: 77,
+          supplierID: 1,
+          productName: 'Basmati Rice',
+          sku: 'RICE-BSM',
+          globalIdentifier: '',
+          brandName: 'Royal',
+          productCategoryId: 3,
+          shortDescription: '',
+          longDescription: '',
+          keyFeatures: [],
+          images: [],
+          productVideos: [],
+          variantValue: 0,
+          unitOfMeasure: 'kg',
+          price: null,
+          stockValue: null,
+          isMultipleVariant: true,
+          variantList: [
+            { variant: '1 kg', price: 140, stockValue: 25 },
+            { variant: '5 kg', price: 650, stockValue: 10 },
+          ],
+          autoDiscountId: null,
+          isReturnEligible: false,
+          returnConditions: [],
+          isExchangeEligible: false,
+          exchangeConditions: [],
+          isActive: true,
+        }),
+      ),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [ProductDialogComponent],
+      providers: [
+        provideHttpClient(),
+        { provide: MatDialogRef, useValue: dialogRefMock },
+        { provide: MAT_DIALOG_DATA, useValue: { id: 77 } },
+        { provide: SupplierService, useValue: supplierServiceMock },
+        { provide: ProductCategoryService, useValue: categoryServiceMock },
+        { provide: DiscountService, useValue: discountServiceMock },
+        { provide: ProductService, useValue: productServiceMock },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(ProductDialogComponent);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance as unknown as {
+      addVariant: (initial?: { variant?: string; price?: number; stockValue?: number }) => void;
+      onSubmit: () => void;
+    };
+
+    component.addVariant({ variant: '10 kg', price: 1200, stockValue: 5 });
+    component.onSubmit();
+
+    expect(productServiceMock.update).toHaveBeenCalledWith(
+      77,
+      expect.objectContaining({
+        isMultipleVariant: true,
+        price: null,
+        stockValue: null,
+        variantList: [
+          { variant: '1 kg', price: 140, stockValue: 25 },
+          { variant: '5 kg', price: 650, stockValue: 10 },
+          { variant: '10 kg', price: 1200, stockValue: 5 },
+        ],
+      }),
+    );
+    expect(dialogRefMock.close).toHaveBeenCalledWith(true);
   });
 });

@@ -1,3 +1,9 @@
+export interface ProductVariant {
+  variant: string;
+  price: number;
+  stockValue: number;
+}
+
 export interface Product {
   id: number | string;
   supplierID: number | string;
@@ -13,7 +19,10 @@ export interface Product {
   productVideos: string[];
   variantValue: number;
   unitOfMeasure: string;
-  price: number;
+  price: number | null;
+  stockValue?: number | null;
+  isMultipleVariant?: boolean;
+  variantList?: ProductVariant[];
   autoDiscountId: number | string | null;
   isReturnEligible: boolean;
   returnConditions: string[];
@@ -57,7 +66,10 @@ export interface ProductCreateRequest {
   productVideos: string[];
   variantValue: number;
   unitOfMeasure: string;
-  price: number;
+  price: number | null;
+  stockValue: number | null;
+  isMultipleVariant: boolean;
+  variantList: ProductVariant[];
   autoDiscountId: number | string | null;
   isReturnEligible: boolean;
   returnConditions: string[];
