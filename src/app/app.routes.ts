@@ -27,6 +27,20 @@ export const routes: Routes = [
         title: 'Dashboard | Add2Kart B2B Admin',
       },
       {
+        path: 'orders',
+        loadComponent: () =>
+          import('./features/orders/orders').then((m) => m.OrdersComponent),
+        title: 'Orders | Add2Kart B2B Admin',
+      },
+      {
+        path: 'orders/:id',
+        loadComponent: () =>
+          import('./features/orders/order-detail/order-detail').then(
+            (m) => m.OrderDetailComponent,
+          ),
+        title: 'Order Details | Add2Kart B2B Admin',
+      },
+      {
         path: 'primary-categories',
         loadComponent: () =>
           import('./features/primary-categories/primary-category').then(

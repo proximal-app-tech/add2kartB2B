@@ -1,0 +1,269 @@
+<app-page-header
+  title="Orders"
+  subtitle="Browse B2C orders, filter by status, or look up an individual order by number or ID."
+/>
+
+<mat-card class="workspace-card" appearance="outlined">
+  <div class="table-toolbar">
+    <form class="lookup-form" (submit)="onLookupSubmit($event)" aria-label="Find order">
+      <mat-form-field appearance="outline" class="lookup-mode-field" subscriptSizing="dynamic">
+        <mat-label>Find by</mat-label>
+        <mat-select
+          [value]="lookupMode()"
+          (valueChange)="onLookupModeChange($event)"
+          aria-label="Lookup mode"
+        >
+          <mat-option value="orderNumber">Order Number</mat-option>
+          <mat-option value="orderId">Order ID</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="lookup-input-field" subscriptSizing="dynamic">
+        <mat-label>
+          {{ lookupMode() === 'orderNumber' ? 'Order number' : 'Order ID' }}
+        </mat-label>
+        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+        <input
+          matInput
+          type="text"
+          [value]="lookupQuery()"
+          [placeholder]="lookupPlaceholder()"
+          (input)="onLookupInput($event)"
+          [attr.inputmode]="lookupMode() === 'orderId' ? 'numeric' : 'text'"
+          [attr.aria-label]="lookupMode() === 'orderNumber' ? 'Enter order number' : 'Enter order ID'"
+        />
+        @if (lookupQuery()) {
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            aria-label="Clear lookup input"
+            (click)="clearLookup()"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        }
+      </mat-form-field>
+
+      <button
+        mat-flat-button
+        type="submit"
+        class="lookup-btn"
+        [disabled]="!lookupQuery().trim() || isLookingUp()"
+      >
+        @if (isLookingUp()) {
+          <mat-spinner diameter="18" aria-hidden="true" />
+        } @else {
+          <mat-icon aria-hidden="true">open_in_new</mat-icon>
+        }
+        <span>Find</span>
+      </button>
+    </form>
+
+    <div class="filter-actions">
+      <mat-form-field appearance="outline" class="status-filter-field" subscriptSizing="dynamic">
+        <mat-label>Order Status</mat-label>
+        <mat-select
+          [value]="selectedStatus()"
+          (valueChange)="onStatusChange($event)"
+          aria-label="Filter orders by status"
+        >
+          <mat-option value="ALL">All statuses</mat-option>
+          @for (status of statusOptions; track status) {
+            <mat-option [value]="status">{{ status }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <button
+        mat-stroked-button
+        type="button"
+        class="refresh-btn"
+        [disabled]="isLoading()"
+        matTooltip="Reload from server"
+        (click)="loadOrders()"
+      >
+        <mat-icon aria-hidden="true">refresh</mat-icon>
+        <span>Refresh</span>
+      </button>
+    </div>
+  </div>
+
+  @if (isLoading() && hasLoadedOnce()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Refreshing orders" />
+  }
+
+  @if (isLoading() && !hasLoadedOnce()) {
+    <div class="initial-loading" role="status" aria-live="polite">
+      <mat-spinner diameter="36" aria-label="Loading orders" />
+      <span>Loading orders...</span>
+    </div>
+  } @else if (errorMessage(); as error) {
+    <div class="error-state" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <p>{{ error }}</p>
+      <button mat-stroked-button type="button" (click)="loadOrders()">
+        <mat-icon aria-hidden="true">refresh</mat-icon>
+        <span>Try again</span>
+      </button>
+    </div>
+  } @else {
+    <div class="table-scroll">
+      <table mat-table [dataSource]="orders()" class="orders-table" aria-label="Orders table">
+        <ng-container matColumnDef="orderNumber">
+          <th mat-header-cell *matHeaderCellDef>Order</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="order-id-cell">
+              <a class="order-link" [routerLink]="['/orders', row.orderId]">
+                {{ row.orderNumber || ('#' + row.orderId) }}
+              </a>
+              <span class="cell-subtext">ID #{{ row.orderId }}</span>
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="customer">
+          <th mat-header-cell *matHeaderCellDef>Customer</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="customer-cell">
+              <span class="customer-name">{{ row.shippingFullName || '—' }}</span>
+              <span class="cell-subtext">
+                @if (row.shippingPhone) {
+                  {{ row.shippingPhone }}
+                }
+                @if (row.shippingPhone && formatLocation(row)) {
+                  ·
+                }
+                @if (formatLocation(row); as loc) {
+                  {{ loc }}
+                }
+              </span>
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="orderStatus">
+          <th mat-header-cell *matHeaderCellDef>Order Status</th>
+          <td mat-cell *matCellDef="let row">
+            <span [class]="getOrderStatusClass(row.orderStatus)">
+              {{ row.orderStatus }}
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="paymentStatus">
+          <th mat-header-cell *matHeaderCellDef>Payment</th>
+          <td mat-cell *matCellDef="let row">
+            <span [class]="getPaymentStatusClass(row.paymentStatus)">
+              {{ row.paymentStatus }}
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="itemCount">
+          <th mat-header-cell *matHeaderCellDef class="numeric-header">Items</th>
+          <td mat-cell *matCellDef="let row" class="numeric-cell">
+            {{ row.items.length }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="grandTotal">
+          <th mat-header-cell *matHeaderCellDef class="numeric-header">Total</th>
+          <td mat-cell *matCellDef="let row" class="numeric-cell total-cell">
+            {{ row.grandTotal | currency: (row.currencyCode || 'INR') : 'symbol' : '1.2-2' }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="createdAt">
+          <th mat-header-cell *matHeaderCellDef>Placed On</th>
+          <td mat-cell *matCellDef="let row" class="date-cell">
+            @if (row.createdAt) {
+              {{ row.createdAt | date: 'mediumDate' }}
+            } @else {
+              —
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="actions-header">Actions</th>
+          <td mat-cell *matCellDef="let row" class="actions-cell">
+            <a
+              mat-icon-button
+              [routerLink]="['/orders', row.orderId]"
+              matTooltip="View order details"
+              [attr.aria-label]="'View details for order ' + (row.orderNumber || row.orderId)"
+            >
+              <mat-icon>visibility</mat-icon>
+            </a>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell empty-cell" [attr.colspan]="displayedColumns.length">
+            @if (selectedStatus() !== 'ALL') {
+              No orders found with status "{{ selectedStatus() }}".
+            } @else {
+              No orders found.
+            }
+          </td>
+        </tr>
+      </table>
+    </div>
+  }
+
+  @if (hasExactTotal()) {
+    <mat-paginator
+      [length]="totalCount()"
+      [pageIndex]="pageNumber() - 1"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="pageSizeOptions"
+      showFirstLastButtons
+      (page)="onPageChange($event)"
+      aria-label="Select page of orders"
+    />
+  } @else {
+    <nav class="simple-paginator" aria-label="Orders pagination">
+      <div class="simple-page-size">
+        <span>Rows per page:</span>
+        <mat-form-field appearance="outline" class="page-size-select" subscriptSizing="dynamic">
+          <mat-select
+            [value]="pageSize()"
+            (valueChange)="onPageSizeSelect($event)"
+            aria-label="Rows per page"
+          >
+            @for (size of pageSizeOptions; track size) {
+              <mat-option [value]="size">{{ size }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <span class="simple-page-label">Page {{ pageNumber() }}</span>
+
+      <div class="simple-page-buttons">
+        <button
+          mat-icon-button
+          type="button"
+          [disabled]="pageNumber() <= 1 || isLoading()"
+          (click)="goToPreviousPage()"
+          aria-label="Previous page"
+        >
+          <mat-icon>chevron_left</mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          type="button"
+          [disabled]="!canGoNextPage() || isLoading()"
+          (click)="goToNextPage()"
+          aria-label="Next page"
+        >
+          <mat-icon>chevron_right</mat-icon>
+        </button>
+      </div>
+    </nav>
+  }
+</mat-card>

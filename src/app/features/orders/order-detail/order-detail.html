@@ -1,0 +1,350 @@
+<div class="detail-topbar">
+  <a mat-stroked-button routerLink="/orders" class="back-btn">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    <span>Back to Orders</span>
+  </a>
+
+  @if (orderId()) {
+    <button
+      mat-stroked-button
+      type="button"
+      class="refresh-btn"
+      [disabled]="isLoading()"
+      matTooltip="Reload order from server"
+      (click)="loadOrder()"
+    >
+      <mat-icon aria-hidden="true">refresh</mat-icon>
+      <span>Refresh</span>
+    </button>
+  }
+</div>
+
+@if (isLoading() && hasLoadedOnce()) {
+  <mat-progress-bar
+    class="refresh-bar"
+    mode="indeterminate"
+    aria-label="Refreshing order details"
+  />
+}
+
+@if (isLoading() && !hasLoadedOnce()) {
+  <mat-card class="state-card" appearance="outlined">
+    <div class="state-content" role="status" aria-live="polite">
+      <mat-spinner diameter="36" aria-label="Loading order details" />
+      <span>Loading order details...</span>
+    </div>
+  </mat-card>
+} @else if (errorMessage(); as error) {
+  <mat-card class="state-card" appearance="outlined">
+    <div class="state-content state-error" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <p>{{ error }}</p>
+      <div class="error-actions">
+        <button mat-stroked-button type="button" (click)="loadOrder()">
+          <mat-icon aria-hidden="true">refresh</mat-icon>
+          <span>Try again</span>
+        </button>
+        <a mat-flat-button routerLink="/orders">Return to Orders</a>
+      </div>
+    </div>
+  </mat-card>
+} @else if (order(); as currentOrder) {
+  <header class="order-hero">
+    <div class="order-title-group">
+      <div class="title-row">
+        <h1 class="order-title">
+          Order {{ currentOrder.orderNumber || ('#' + currentOrder.orderId) }}
+        </h1>
+        <span class="id-pill">ID #{{ currentOrder.orderId }}</span>
+        <span [class]="getOrderStatusClass(currentOrder.orderStatus)">
+          {{ currentOrder.orderStatus }}
+        </span>
+        <span [class]="getPaymentStatusClass(currentOrder.paymentStatus)">
+          {{ currentOrder.paymentStatus }}
+        </span>
+      </div>
+
+      <div class="meta-row">
+        <span>
+          <strong>Customer ID:</strong> #{{ currentOrder.customerId }}
+        </span>
+        <span>
+          <strong>Currency:</strong> {{ currencyCode() }}
+        </span>
+        @if (currentOrder.createdAt) {
+          <span>
+            <strong>Placed:</strong> {{ currentOrder.createdAt | date: 'medium' }}
+          </span>
+        }
+        @if (currentOrder.updatedAt) {
+          <span>
+            <strong>Updated:</strong> {{ currentOrder.updatedAt | date: 'medium' }}
+          </span>
+        }
+      </div>
+    </div>
+  </header>
+
+  <section class="summary-grid" aria-label="Shipping and pricing summary">
+    <mat-card class="detail-card" appearance="outlined">
+      <h2 class="card-heading">
+        <mat-icon aria-hidden="true">local_shipping</mat-icon>
+        <span>Shipping Details</span>
+      </h2>
+      <dl class="detail-list">
+        <div class="detail-row">
+          <dt>Recipient</dt>
+          <dd>{{ currentOrder.shippingFullName || '—' }}</dd>
+        </div>
+        <div class="detail-row">
+          <dt>Phone</dt>
+          <dd>{{ currentOrder.shippingPhone || '—' }}</dd>
+        </div>
+        <div class="detail-row">
+          <dt>Address</dt>
+          <dd>{{ currentOrder.shippingAddressLine1 || '—' }}</dd>
+        </div>
+        <div class="detail-row">
+          <dt>City / State</dt>
+          <dd>
+            {{ currentOrder.shippingCity || '—' }}@if (currentOrder.shippingCity && currentOrder.shippingState) {, }{{ currentOrder.shippingState || '' }}
+          </dd>
+        </div>
+        <div class="detail-row">
+          <dt>Postal Code</dt>
+          <dd>{{ currentOrder.shippingPostalCode || '—' }}</dd>
+        </div>
+        <div class="detail-row">
+          <dt>GSTIN</dt>
+          <dd>{{ currentOrder.gstIn || 'Not provided' }}</dd>
+        </div>
+      </dl>
+    </mat-card>
+
+    <mat-card class="detail-card" appearance="outlined">
+      <div class="card-heading-row">
+        <h2 class="card-heading">
+          <mat-icon aria-hidden="true">receipt_long</mat-icon>
+          <span>Order Summary</span>
+        </h2>
+        <span class="tax-mode-pill">
+          {{ currentOrder.isIgstApplied ? 'IGST Applied' : 'CGST + SGST' }}
+        </span>
+      </div>
+
+      <dl class="totals-list">
+        <div class="total-row">
+          <dt>Subtotal</dt>
+          <dd>{{ currentOrder.subTotal | currency: currencyCode() : 'symbol' : '1.2-2' }}</dd>
+        </div>
+        <div class="total-row">
+          <dt>Discount Total</dt>
+          <dd class="discount-value">
+            @if (currentOrder.discountTotal > 0) {
+              -{{ currentOrder.discountTotal | currency: currencyCode() : 'symbol' : '1.2-2' }}
+            } @else {
+              {{ 0 | currency: currencyCode() : 'symbol' : '1.2-2' }}
+            }
+          </dd>
+        </div>
+
+        @if (currentOrder.isIgstApplied) {
+          <div class="total-row">
+            <dt>IGST</dt>
+            <dd>{{ currentOrder.iGstAmount | currency: currencyCode() : 'symbol' : '1.2-2' }}</dd>
+          </div>
+        } @else {
+          <div class="total-row">
+            <dt>CGST</dt>
+            <dd>{{ currentOrder.cGstAmount | currency: currencyCode() : 'symbol' : '1.2-2' }}</dd>
+          </div>
+          <div class="total-row">
+            <dt>SGST</dt>
+            <dd>{{ currentOrder.sGstAmount | currency: currencyCode() : 'symbol' : '1.2-2' }}</dd>
+          </div>
+        }
+
+        <div class="total-row">
+          <dt>Tax Total</dt>
+          <dd>{{ currentOrder.taxTotal | currency: currencyCode() : 'symbol' : '1.2-2' }}</dd>
+        </div>
+        <div class="total-row">
+          <dt>Shipping Total</dt>
+          <dd>{{ currentOrder.shippingTotal | currency: currencyCode() : 'symbol' : '1.2-2' }}</dd>
+        </div>
+
+        <mat-divider class="totals-divider" />
+
+        <div class="total-row grand-total-row">
+          <dt>Grand Total</dt>
+          <dd>{{ currentOrder.grandTotal | currency: currencyCode() : 'symbol' : '1.2-2' }}</dd>
+        </div>
+      </dl>
+    </mat-card>
+  </section>
+
+  <mat-card class="section-card" appearance="outlined">
+    <div class="section-card-header">
+      <h2 class="card-heading">
+        <mat-icon aria-hidden="true">inventory_2</mat-icon>
+        <span>Order Items ({{ currentOrder.items.length }})</span>
+      </h2>
+    </div>
+
+    <div class="table-scroll">
+      <table
+        mat-table
+        [dataSource]="currentOrder.items"
+        class="detail-table"
+        aria-label="Order line items"
+      >
+        <ng-container matColumnDef="product">
+          <th mat-header-cell *matHeaderCellDef>Product</th>
+          <td mat-cell *matCellDef="let item">
+            <div class="item-product-cell">
+              <span class="item-name">{{ item.productName || '—' }}</span>
+              <span class="cell-subtext">
+                SKU: {{ item.sku || '—' }} · Product ID #{{ item.productId }}
+              </span>
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="quantity">
+          <th mat-header-cell *matHeaderCellDef class="numeric-header">Qty</th>
+          <td mat-cell *matCellDef="let item" class="numeric-cell">{{ item.quantity }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="unitPrice">
+          <th mat-header-cell *matHeaderCellDef class="numeric-header">Unit Price</th>
+          <td mat-cell *matCellDef="let item" class="numeric-cell">
+            {{ item.unitPrice | currency: currencyCode() : 'symbol' : '1.2-2' }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="discountAmount">
+          <th mat-header-cell *matHeaderCellDef class="numeric-header">Discount</th>
+          <td mat-cell *matCellDef="let item" class="numeric-cell">
+            {{ item.discountAmount | currency: currencyCode() : 'symbol' : '1.2-2' }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="tax">
+          <th mat-header-cell *matHeaderCellDef class="numeric-header">Tax</th>
+          <td mat-cell *matCellDef="let item" class="numeric-cell">
+            <div class="tax-cell">
+              <span class="tax-total">
+                {{ item.taxAmount | currency: currencyCode() : 'symbol' : '1.2-2' }}
+              </span>
+              <span class="cell-subtext">
+                @if (item.isIgstApplied) {
+                  IGST {{ item.iGstAmount | currency: currencyCode() : 'symbol' : '1.2-2' }}
+                } @else {
+                  CGST {{ item.cGstAmount | currency: currencyCode() : 'symbol' : '1.2-2' }} ·
+                  SGST {{ item.sGstAmount | currency: currencyCode() : 'symbol' : '1.2-2' }}
+                }
+              </span>
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="lineTotal">
+          <th mat-header-cell *matHeaderCellDef class="numeric-header">Line Total</th>
+          <td mat-cell *matCellDef="let item" class="numeric-cell strong-cell">
+            {{ item.lineTotal | currency: currencyCode() : 'symbol' : '1.2-2' }}
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="itemColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: itemColumns"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell empty-cell" [attr.colspan]="itemColumns.length">
+            No line items recorded for this order.
+          </td>
+        </tr>
+      </table>
+    </div>
+  </mat-card>
+
+  <mat-card class="section-card" appearance="outlined">
+    <div class="section-card-header">
+      <h2 class="card-heading">
+        <mat-icon aria-hidden="true">payments</mat-icon>
+        <span>Payment Details ({{ currentOrder.paymentDetails.length }})</span>
+      </h2>
+    </div>
+
+    <div class="table-scroll">
+      <table
+        mat-table
+        [dataSource]="currentOrder.paymentDetails"
+        class="detail-table"
+        aria-label="Order payment details"
+      >
+        <ng-container matColumnDef="paymentId">
+          <th mat-header-cell *matHeaderCellDef>Payment ID</th>
+          <td mat-cell *matCellDef="let payment">#{{ payment.paymentId }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="method">
+          <th mat-header-cell *matHeaderCellDef>Method / Gateway</th>
+          <td mat-cell *matCellDef="let payment">
+            <div class="item-product-cell">
+              <span class="item-name">{{ payment.paymentMethod || '—' }}</span>
+              <span class="cell-subtext">{{ payment.paymentGateway || '—' }}</span>
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="transaction">
+          <th mat-header-cell *matHeaderCellDef>Transaction References</th>
+          <td mat-cell *matCellDef="let payment">
+            <div class="item-product-cell">
+              <span class="mono-text">{{ payment.gatewayTransactionId || '—' }}</span>
+              @if (payment.razorpayOrderId) {
+                <span class="cell-subtext mono-text">Razorpay: {{ payment.razorpayOrderId }}</span>
+              }
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="transactionStatus">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let payment">
+            <span [class]="getPaymentStatusClass(payment.transactionStatus)">
+              {{ payment.transactionStatus || '—' }}
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="amountPaid">
+          <th mat-header-cell *matHeaderCellDef class="numeric-header">Amount Paid</th>
+          <td mat-cell *matCellDef="let payment" class="numeric-cell strong-cell">
+            {{ payment.amountPaid | currency: currencyCode() : 'symbol' : '1.2-2' }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="paidAt">
+          <th mat-header-cell *matHeaderCellDef>Paid At</th>
+          <td mat-cell *matCellDef="let payment" class="date-cell">
+            @if (payment.paidAt) {
+              {{ payment.paidAt | date: 'medium' }}
+            } @else {
+              —
+            }
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="paymentColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: paymentColumns"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell empty-cell" [attr.colspan]="paymentColumns.length">
+            No payment transactions recorded for this order.
+          </td>
+        </tr>
+      </table>
+    </div>
+  </mat-card>
+}

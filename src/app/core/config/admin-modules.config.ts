@@ -1,4 +1,8 @@
-export type AdminNavGroup = 'Catalog Management' | 'Tax & Pricing' | 'Partners & Access';
+export type AdminNavGroup =
+  | 'Sales & Orders'
+  | 'Catalog Management'
+  | 'Tax & Pricing'
+  | 'Partners & Access';
 
 export interface AdminModuleConfig {
   id: string;
@@ -12,12 +16,23 @@ export interface AdminModuleConfig {
 }
 
 export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
+  'Sales & Orders',
   'Catalog Management',
   'Tax & Pricing',
   'Partners & Access',
 ];
 
 export const ADMIN_MODULES: readonly AdminModuleConfig[] = [
+  {
+    id: 'orders',
+    title: 'Orders',
+    route: '/orders',
+    icon: 'shopping_bag',
+    description: 'Browse B2C orders, filter by status, and inspect items, taxes, and payments.',
+    group: 'Sales & Orders',
+    badgeBg: '#ffedd5',
+    badgeColor: '#c2410c',
+  },
   {
     id: 'primary-categories',
     title: 'Primary Category',
