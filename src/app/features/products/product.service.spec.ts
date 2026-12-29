@@ -44,6 +44,7 @@ describe('ProductService', () => {
         unitOfMeasure: 'g',
         price: 349.99,
         stockValue: 50,
+        Weight_in_kg: 0.35,
         isMultipleVariant: false,
         variantList: [],
         taxGroupId: 4,
@@ -56,6 +57,8 @@ describe('ProductService', () => {
       .subscribe();
     const createReq = httpMock.expectOne(`${environment.apiBaseUrl}/product`);
     expect(createReq.request.method).toBe('POST');
+    expect(createReq.request.headers.get('Content-Type')).toBe('application/json');
+    expect(createReq.request.body).toContain('"Weight_in_kg":0.35');
     createReq.flush({ statusCode: 201, message: 'Successfully created', response: null });
 
     let fetched: unknown;
@@ -84,6 +87,7 @@ describe('ProductService', () => {
         unitOfMeasure: 'g',
         price: 349.99,
         stockValue: 50,
+        Weight_in_kg: 0.35,
         isMultipleVariant: false,
         variantList: [],
         taxGroupId: 4,
@@ -114,6 +118,7 @@ describe('ProductService', () => {
         unitOfMeasure: 'g',
         price: 329.99,
         stockValue: 25,
+        Weight_in_kg: 0.35,
         isMultipleVariant: false,
         variantList: [],
         taxGroupId: null,
@@ -155,10 +160,11 @@ describe('ProductService', () => {
         UnitOfMeasure: 'kg',
         Price: null,
         StockValue: null,
+        Weight_in_kg: null,
         IsMultipleVariant: true,
         VariantList: [
-          { Variant: '1 kg', Price: 120, StockValue: 40 },
-          { Variant: '5 kg', Price: 550, StockValue: 15 },
+          { Variant: '1 kg', Price: 120, StockValue: 40, Weight_in_kg: 1 },
+          { Variant: '5 kg', Price: 550, StockValue: 15, Weight_in_kg: 5.2 },
         ],
         TaxGroupId: 4,
         IsActive: true,
@@ -169,13 +175,92 @@ describe('ProductService', () => {
       id: 22,
       price: null,
       stockValue: null,
+      Weight_in_kg: null,
       unitOfMeasure: 'kg',
       isMultipleVariant: true,
       taxGroupId: 4,
       variantList: [
-        { variant: '1 kg', price: 120, stockValue: 40 },
-        { variant: '5 kg', price: 550, stockValue: 15 },
+        { variant: '1 kg', price: 120, stockValue: 40, Weight_in_kg: 1 },
+        { variant: '5 kg', price: 550, stockValue: 15, Weight_in_kg: 5.2 },
       ],
     });
+  });
+
+  it('serializes whole-number Weight_in_kg values as decimals in create and update payloads', () => {
+    service
+      .create({
+        supplierID: 1,
+        productName: 'Rice Bag',
+        sku: 'RICE-1KG',
+        globalIdentifier: '',
+        brandName: 'Royal',
+        productCategoryId: 1,
+        shortDescription: '',
+        longDescription: 'Sample note {"Weight_in_kg": 1}',
+        keyFeatures: [],
+        images: [],
+        productVideos: [],
+        variantValue: 1,
+        unitOfMeasure: 'kg',
+        price: 120,
+        stockValue: 10,
+        Weight_in_kg: 1,
+        isMultipleVariant: false,
+        variantList: [],
+        taxGroupId: null,
+        autoDiscountId: null,
+        isReturnEligible: false,
+        returnConditions: [],
+        isExchangeEligible: false,
+        exchangeConditions: [],
+      })
+      .subscribe();
+
+    const createReq = httpMock.expectOne(`${environment.apiBaseUrl}/product`);
+    expect(createReq.request.headers.get('Content-Type')).toBe('application/json');
+    expect(createReq.request.body).toContain('"Weight_in_kg":1.0');
+    expect(createReq.request.body).toContain('"longDescription":"Sample note {\\"Weight_in_kg\\": 1}"');
+    expect(JSON.parse(createReq.request.body as string).Weight_in_kg).toBe(1);
+    createReq.flush({ statusCode: 201, message: 'Created', response: null });
+
+    service
+      .update(22, {
+        supplierID: 1,
+        productName: 'Rice Variants',
+        sku: 'RICE-VAR',
+        globalIdentifier: '',
+        brandName: 'Royal',
+        productCategoryId: 1,
+        shortDescription: '',
+        longDescription: '',
+        keyFeatures: [],
+        images: [],
+        productVideos: [],
+        variantValue: 0,
+        unitOfMeasure: 'kg',
+        price: null,
+        stockValue: null,
+        Weight_in_kg: 0,
+        isMultipleVariant: true,
+        variantList: [
+          { variant: '1 kg', price: 120, stockValue: 40, Weight_in_kg: 1 },
+          { variant: '500 g', price: 65, stockValue: 20, Weight_in_kg: 0.5 },
+        ],
+        taxGroupId: null,
+        autoDiscountId: null,
+        isReturnEligible: false,
+        returnConditions: [],
+        isExchangeEligible: false,
+        exchangeConditions: [],
+        isActive: true,
+      })
+      .subscribe();
+
+    const updateReq = httpMock.expectOne(`${environment.apiBaseUrl}/product/22`);
+    expect(updateReq.request.headers.get('Content-Type')).toBe('application/json');
+    expect(updateReq.request.body).toContain('"Weight_in_kg":0.0');
+    expect(updateReq.request.body).toContain('"Weight_in_kg":1.0');
+    expect(updateReq.request.body).toContain('"Weight_in_kg":0.5');
+    updateReq.flush({ statusCode: 200, message: 'Updated', response: null });
   });
 });

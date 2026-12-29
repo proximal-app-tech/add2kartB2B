@@ -47,6 +47,7 @@ type VariantFormGroup = FormGroup<{
   variant: FormControl<string>;
   price: FormControl<number | null>;
   stockValue: FormControl<number | null>;
+  Weight_in_kg: FormControl<number | null>;
 }>;
 
 @Component({
@@ -119,6 +120,7 @@ export class ProductDialogComponent implements OnInit {
       Validators.min(0),
       Validators.pattern(/^\d+$/),
     ]),
+    Weight_in_kg: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
     variantValue: this.fb.control<number | null>(0, [Validators.min(0)]),
     unitOfMeasure: ['Nos', [Validators.maxLength(32)]],
     isMultipleVariant: [false],
@@ -267,7 +269,7 @@ export class ProductDialogComponent implements OnInit {
     if (
       raw.supplierID === null ||
       raw.productCategoryId === null ||
-      (!isMultipleVariant && raw.price === null)
+      (!isMultipleVariant && (raw.price === null || raw.Weight_in_kg === null))
     ) {
       this.form.markAllAsTouched();
       this.focusFirstInvalidTab();
@@ -276,21 +278,23 @@ export class ProductDialogComponent implements OnInit {
 
     const variantList: ProductVariant[] = isMultipleVariant
       ? this.form.controls.variantList.controls.map((group) => {
-          const val = group.getRawValue();
-          return {
-            variant: val.variant.trim(),
-            price: Number(val.price ?? 0),
-            stockValue: Math.trunc(Number(val.stockValue ?? 0)),
-          };
-        })
+        const val = group.getRawValue();
+        const weight = Number(val.Weight_in_kg ?? 0);
+        return {
+          variant: val.variant.trim(),
+          price: Number(val.price ?? 0),
+          stockValue: Math.trunc(Number(val.stockValue ?? 0)),
+          Weight_in_kg: Number.isFinite(weight) ? weight : 0,
+        };
+      })
       : [];
 
     const rawStockValue: unknown = raw.stockValue;
     const stockValue =
       !isMultipleVariant &&
-      rawStockValue !== null &&
-      rawStockValue !== undefined &&
-      rawStockValue !== ''
+        rawStockValue !== null &&
+        rawStockValue !== undefined &&
+        rawStockValue !== ''
         ? Math.trunc(Number(rawStockValue))
         : null;
 
@@ -310,6 +314,7 @@ export class ProductDialogComponent implements OnInit {
       unitOfMeasure: raw.unitOfMeasure.trim() || 'Nos',
       price: isMultipleVariant ? null : Number(raw.price),
       stockValue,
+      Weight_in_kg: isMultipleVariant ? 0 : Number(raw.Weight_in_kg),
       isMultipleVariant,
       variantList,
       taxGroupId: raw.taxGroupId ?? null,
@@ -420,6 +425,7 @@ export class ProductDialogComponent implements OnInit {
         isActive: product.isActive ?? true,
         price: product.price ?? (isMultipleVariant ? null : 0),
         stockValue: product.stockValue ?? null,
+        Weight_in_kg: product.Weight_in_kg ?? null,
         variantValue: product.variantValue ?? 0,
         unitOfMeasure: product.unitOfMeasure || 'Nos',
         isMultipleVariant,
@@ -452,6 +458,10 @@ export class ProductDialogComponent implements OnInit {
         Validators.min(0),
         Validators.pattern(/^\d+$/),
       ]),
+      Weight_in_kg: this.fb.control<number | null>(initial?.Weight_in_kg ?? null, [
+        Validators.required,
+        Validators.min(0),
+      ]),
     });
   }
 
@@ -466,11 +476,13 @@ export class ProductDialogComponent implements OnInit {
     if (isMultiple) {
       this.form.controls.price.disable({ emitEvent: false });
       this.form.controls.stockValue.disable({ emitEvent: false });
+      this.form.controls.Weight_in_kg.disable({ emitEvent: false });
       this.form.controls.variantValue.disable({ emitEvent: false });
       this.form.controls.variantList.enable({ emitEvent: false });
     } else {
       this.form.controls.price.enable({ emitEvent: false });
       this.form.controls.stockValue.enable({ emitEvent: false });
+      this.form.controls.Weight_in_kg.enable({ emitEvent: false });
       this.form.controls.variantValue.enable({ emitEvent: false });
       this.form.controls.variantList.disable({ emitEvent: false });
     }
@@ -506,6 +518,7 @@ export class ProductDialogComponent implements OnInit {
     const tab1Controls = [
       this.form.controls.price,
       this.form.controls.stockValue,
+      this.form.controls.Weight_in_kg,
       this.form.controls.variantValue,
       this.form.controls.unitOfMeasure,
       this.form.controls.variantList,

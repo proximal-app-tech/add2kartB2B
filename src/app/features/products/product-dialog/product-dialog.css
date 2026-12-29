@@ -123,7 +123,7 @@
 
 .variant-row {
   display: grid;
-  grid-template-columns: minmax(180px, 1.4fr) minmax(120px, 1fr) minmax(120px, 1fr) auto;
+  grid-template-columns: minmax(150px, 1.3fr) minmax(110px, 1fr) minmax(100px, 0.9fr) minmax(115px, 1fr) auto;
   gap: 10px;
   align-items: start;
 }
@@ -132,7 +132,7 @@
   margin-top: 6px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .variant-row {
     grid-template-columns: 1fr;
   }

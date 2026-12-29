@@ -2,6 +2,7 @@ export interface ProductVariant {
   variant: string;
   price: number;
   stockValue: number;
+  Weight_in_kg: number | null;
 }
 
 export interface Product {
@@ -21,6 +22,7 @@ export interface Product {
   unitOfMeasure: string;
   price: number | null;
   stockValue?: number | null;
+  Weight_in_kg?: number | null;
   isMultipleVariant?: boolean;
   variantList?: ProductVariant[];
   taxGroupId?: number | string | null;
@@ -76,6 +78,7 @@ export interface ProductCreateRequest {
   unitOfMeasure: string;
   price: number | null;
   stockValue: number | null;
+  Weight_in_kg: number | null;
   isMultipleVariant: boolean;
   variantList: ProductVariant[];
   taxGroupId: number | string | null;

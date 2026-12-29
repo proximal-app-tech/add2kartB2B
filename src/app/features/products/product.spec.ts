@@ -97,6 +97,7 @@ describe('ProductComponent', () => {
           variantValue: 250,
           unitOfMeasure: 'g',
           price: 349.99,
+          Weight_in_kg: 0.35,
           taxGroupId: 4,
           autoDiscountId: 9,
           isReturnEligible: true,
@@ -124,8 +125,8 @@ describe('ProductComponent', () => {
           stockValue: null,
           isMultipleVariant: true,
           variantList: [
-            { variant: 'Black - TKL', price: 120, stockValue: 15 },
-            { variant: 'White - Full', price: 150, stockValue: 8 },
+            { variant: 'Black - TKL', price: 120, stockValue: 15, Weight_in_kg: 0.8 },
+            { variant: 'White - Full', price: 150, stockValue: 8, Weight_in_kg: 1.1 },
           ],
           autoDiscountId: null,
           isReturnEligible: false,
@@ -142,6 +143,7 @@ describe('ProductComponent', () => {
     expect(rows.length).toBe(2);
     expect(rows[0].textContent).toContain('Audio');
     expect(rows[0].textContent).toContain('Apex Wholesale');
+    expect(rows[0].textContent).toContain('0.35 kg');
     expect(rows[0].textContent).toContain('GST 18% (GST18)');
     expect(rows[0].textContent).toContain('NEW10%');
     expect(rows[1].textContent).toContain('120.00');

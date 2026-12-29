@@ -84,6 +84,7 @@ describe('ProductDialogComponent', () => {
           productCategoryId: { setValue: (v: number) => void };
           price: { setValue: (v: number) => void };
           stockValue: { setValue: (v: number | null) => void };
+          Weight_in_kg: { setValue: (v: number | null) => void };
           variantValue: { setValue: (v: number) => void };
           unitOfMeasure: { setValue: (v: string) => void };
           taxGroupId: { setValue: (v: number | null) => void };
@@ -104,6 +105,7 @@ describe('ProductDialogComponent', () => {
     component.form.controls.productCategoryId.setValue(3);
     component.form.controls.price.setValue(349.99);
     component.form.controls.stockValue.setValue(100);
+    component.form.controls.Weight_in_kg.setValue(0.35);
     component.form.controls.variantValue.setValue(250);
     component.form.controls.unitOfMeasure.setValue('g');
     component.form.controls.taxGroupId.setValue(4);
@@ -128,6 +130,7 @@ describe('ProductDialogComponent', () => {
         productCategoryId: 3,
         price: 349.99,
         stockValue: 100,
+        Weight_in_kg: 0.35,
         variantValue: 250,
         unitOfMeasure: 'g',
         isMultipleVariant: false,
@@ -181,6 +184,7 @@ describe('ProductDialogComponent', () => {
           variantValue: 250,
           unitOfMeasure: 'g',
           price: 349.99,
+          Weight_in_kg: 0.35,
           autoDiscountId: null,
           isReturnEligible: false,
           returnConditions: [],
@@ -337,7 +341,12 @@ describe('ProductDialogComponent', () => {
           isMultipleVariant: { setValue: (v: boolean) => void };
         };
       };
-      addVariant: (initial?: { variant?: string; price?: number; stockValue?: number }) => void;
+      addVariant: (initial?: {
+        variant?: string;
+        price?: number;
+        stockValue?: number;
+        Weight_in_kg?: number;
+      }) => void;
       onSubmit: () => void;
     };
 
@@ -355,8 +364,8 @@ describe('ProductDialogComponent', () => {
     expect(errorSpy).toHaveBeenCalled();
 
     // Add variants and submit
-    component.addVariant({ variant: '1 kg', price: 140, stockValue: 25 });
-    component.addVariant({ variant: '5 kg', price: 650, stockValue: 10 });
+    component.addVariant({ variant: '1 kg', price: 140, stockValue: 25, Weight_in_kg: 1 });
+    component.addVariant({ variant: '5 kg', price: 650, stockValue: 10, Weight_in_kg: 5 });
     component.onSubmit();
 
     expect(productServiceMock.create).toHaveBeenCalledWith(
@@ -365,11 +374,12 @@ describe('ProductDialogComponent', () => {
         unitOfMeasure: 'kg',
         price: null,
         stockValue: null,
+        Weight_in_kg: 0,
         variantValue: 0,
         isMultipleVariant: true,
         variantList: [
-          { variant: '1 kg', price: 140, stockValue: 25 },
-          { variant: '5 kg', price: 650, stockValue: 10 },
+          { variant: '1 kg', price: 140, stockValue: 25, Weight_in_kg: 1 },
+          { variant: '5 kg', price: 650, stockValue: 10, Weight_in_kg: 5 },
         ],
       }),
     );
@@ -416,8 +426,8 @@ describe('ProductDialogComponent', () => {
           stockValue: null,
           isMultipleVariant: true,
           variantList: [
-            { variant: '1 kg', price: 140, stockValue: 25 },
-            { variant: '5 kg', price: 650, stockValue: 10 },
+            { variant: '1 kg', price: 140, stockValue: 25, Weight_in_kg: 1 },
+            { variant: '5 kg', price: 650, stockValue: 10, Weight_in_kg: 5 },
           ],
           taxGroupId: 4,
           autoDiscountId: null,
@@ -453,11 +463,16 @@ describe('ProductDialogComponent', () => {
     fixture.detectChanges();
 
     const component = fixture.componentInstance as unknown as {
-      addVariant: (initial?: { variant?: string; price?: number; stockValue?: number }) => void;
+      addVariant: (initial?: {
+        variant?: string;
+        price?: number;
+        stockValue?: number;
+        Weight_in_kg?: number;
+      }) => void;
       onSubmit: () => void;
     };
 
-    component.addVariant({ variant: '10 kg', price: 1200, stockValue: 5 });
+    component.addVariant({ variant: '10 kg', price: 1200, stockValue: 5, Weight_in_kg: 10 });
     component.onSubmit();
 
     expect(productServiceMock.update).toHaveBeenCalledWith(
@@ -466,11 +481,12 @@ describe('ProductDialogComponent', () => {
         isMultipleVariant: true,
         price: null,
         stockValue: null,
+        Weight_in_kg: 0,
         taxGroupId: 4,
         variantList: [
-          { variant: '1 kg', price: 140, stockValue: 25 },
-          { variant: '5 kg', price: 650, stockValue: 10 },
-          { variant: '10 kg', price: 1200, stockValue: 5 },
+          { variant: '1 kg', price: 140, stockValue: 25, Weight_in_kg: 1 },
+          { variant: '5 kg', price: 650, stockValue: 10, Weight_in_kg: 5 },
+          { variant: '10 kg', price: 1200, stockValue: 5, Weight_in_kg: 10 },
         ],
       }),
     );

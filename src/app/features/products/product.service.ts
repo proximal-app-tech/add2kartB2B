@@ -1,6 +1,7 @@
 import { Service } from '@angular/core';
 import { Observable, map, throwError } from 'rxjs';
-import { BaseCrudService } from '../../core/services/base-crud.service';
+import { ApiResponse } from '../../core/models/api-response.model';
+import { BaseCrudService, RawApiResult } from '../../core/services/base-crud.service';
 import {
   Product,
   ProductCreateRequest,
@@ -12,6 +13,10 @@ type ProductVariantPayload = Partial<ProductVariant> & {
   Variant?: string;
   Price?: number;
   StockValue?: number;
+  Weight_in_kg?: number | null;
+  weight_in_kg?: number | null;
+  weightInKg?: number | null;
+  WeightInKg?: number | null;
 };
 
 type ProductPayload = Partial<Product> & {
@@ -38,6 +43,10 @@ type ProductPayload = Partial<Product> & {
   UnitOfMeasure?: string;
   Price?: number | null;
   StockValue?: number | null;
+  Weight_in_kg?: number | null;
+  weight_in_kg?: number | null;
+  weightInKg?: number | null;
+  WeightInKg?: number | null;
   IsMultipleVariant?: boolean;
   VariantList?: ProductVariantPayload[];
   taxGroupID?: number | string | null;
@@ -79,6 +88,56 @@ export class ProductService extends BaseCrudService<
         return this.normalizeProduct(record as ProductPayload);
       }),
     );
+  }
+
+  override create(
+    payload: ProductCreateRequest | ProductUpdateRequest,
+  ): Observable<ApiResponse<Product | null>> {
+    return this.api
+      .post<RawApiResult<Product | null>, string>(
+        this.endpoint,
+        this.serializeProductPayload(payload),
+        { headers: { 'Content-Type': 'application/json' } },
+      )
+      .pipe(map((res) => this.normalizeMutationResponse(res, 'Successfully created')));
+  }
+
+  override update(
+    id: number | string,
+    payload: ProductCreateRequest | ProductUpdateRequest,
+  ): Observable<ApiResponse<Product | null>> {
+    return this.api
+      .put<RawApiResult<Product | null>, string>(
+        `${this.endpoint}/${id}`,
+        this.serializeProductPayload(payload),
+        { headers: { 'Content-Type': 'application/json' } },
+      )
+      .pipe(map((res) => this.normalizeMutationResponse(res, 'Successfully updated')));
+  }
+
+  private serializeProductPayload(payload: ProductCreateRequest | ProductUpdateRequest): string {
+    const serializeValue = (value: unknown, key?: string): string => {
+      if (
+        key === 'Weight_in_kg' &&
+        typeof value === 'number' &&
+        Number.isFinite(value) &&
+        Number.isInteger(value)
+      ) {
+        return value.toFixed(1);
+      }
+      if (Array.isArray(value)) {
+        return `[${value.map((item) => serializeValue(item)).join(',')}]`;
+      }
+      if (value !== null && typeof value === 'object') {
+        const entries = Object.entries(value as Record<string, unknown>).filter(
+          ([, v]) => v !== undefined,
+        );
+        return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${serializeValue(v, k)}`).join(',')}}`;
+      }
+      return JSON.stringify(value) ?? 'null';
+    };
+
+    return serializeValue(payload);
   }
 
   private normalizeProduct(item: ProductPayload): Product {
@@ -127,6 +186,8 @@ export class ProductService extends BaseCrudService<
     const variantList = this.normalizeVariantList(item.variantList ?? item.VariantList);
     const rawPrice = item.price ?? item.Price;
     const rawStockValue = item.stockValue ?? item.StockValue;
+    const rawWeightInKg =
+      item.Weight_in_kg ?? item.weight_in_kg ?? item.weightInKg ?? item.WeightInKg;
 
     return {
       id: resolvedId,
@@ -153,6 +214,8 @@ export class ProductService extends BaseCrudService<
         rawStockValue === null || rawStockValue === undefined
           ? null
           : Math.trunc(Number(rawStockValue)),
+      Weight_in_kg:
+        rawWeightInKg === null || rawWeightInKg === undefined ? null : Number(rawWeightInKg),
       isMultipleVariant,
       variantList,
       taxGroupId:
@@ -198,11 +261,16 @@ export class ProductService extends BaseCrudService<
     }
     return values
       .filter((entry): entry is ProductVariantPayload => Boolean(entry) && typeof entry === 'object')
-      .map((entry) => ({
-        variant: String(entry.variant ?? entry.Variant ?? '').trim(),
-        price: Number(entry.price ?? entry.Price ?? 0),
-        stockValue: Math.trunc(Number(entry.stockValue ?? entry.StockValue ?? 0)),
-      }))
+      .map((entry) => {
+        const rawWeight =
+          entry.Weight_in_kg ?? entry.weight_in_kg ?? entry.weightInKg ?? entry.WeightInKg;
+        return {
+          variant: String(entry.variant ?? entry.Variant ?? '').trim(),
+          price: Number(entry.price ?? entry.Price ?? 0),
+          stockValue: Math.trunc(Number(entry.stockValue ?? entry.StockValue ?? 0)),
+          Weight_in_kg: rawWeight === null || rawWeight === undefined ? null : Number(rawWeight),
+        };
+      })
       .filter((entry) => entry.variant.length > 0);
   }
 

@@ -340,6 +340,9 @@ export class ProductComponent implements OnInit {
         parts.push(unitPart);
       }
     }
+    if (row.Weight_in_kg !== null && row.Weight_in_kg !== undefined) {
+      parts.push(`${row.Weight_in_kg} kg`);
+    }
     if (row.stockValue !== null && row.stockValue !== undefined) {
       parts.push(`Stock: ${row.stockValue}`);
     }
